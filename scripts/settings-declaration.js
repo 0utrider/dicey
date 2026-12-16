@@ -14,6 +14,17 @@ const field = (key, type, extra = {}) => ({ key, type, label: L(`${key}.Name`), 
 export const holidayOptions = (today = new Date()) =>
   HOLIDAYS.map((h) => [h.id, h.label, { icon: h.icon, ...(standing(h, today)?.inSeason && { badge: "DICEY.Holidays.InSeason" }) }]);
 
+/**
+ * What the Hero Points tab needs at runtime, filled in by features/hero-die.js (which cannot be
+ * imported here: it depends on the settings, which depend on this file).
+ */
+export const heroSource = {
+  /** `[[slug, label]]` of the sets a Hero Die can be given by hand. */
+  sets: () => [],
+  /** `{ usable, note, link?, openSettings? }` for the Hero Points module. */
+  status: () => ({ usable: false, note: "" }),
+};
+
 export const declaration = {
   schema: 1,
   id: DATA_ID,
@@ -30,6 +41,24 @@ export const declaration = {
             field("holidayDice", "switch"),
             field("holidayPick", "select", { options: [["featured", L("holidayPick.featured")], ["random", L("holidayPick.random")]] }),
             field("holidaySkip", "checklist", { store: "unchecked", optionsFn: holidayOptions }),
+          ],
+        },
+      ],
+    },
+    {
+      id: "heroPoints",
+      label: L("Tab.heroPoints"),
+      icon: "fa-solid fa-circle-h",
+      // greys the tab out, with a line saying why, while Hero Points cannot use it
+      status: () => heroSource.status(),
+      groups: [
+        {
+          fields: [
+            field("heroDice", "switch"),
+            field("heroPick", "select", {
+              options: ["featured", "random", "manual"].map((v) => [v, L(`heroPick.${v}`)]),
+            }),
+            field("heroSet", "select", { optionsFn: () => heroSource.sets(), onlyWhen: { key: "heroPick", value: "manual" } }),
           ],
         },
       ],

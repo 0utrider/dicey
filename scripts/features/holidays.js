@@ -1,4 +1,4 @@
-import { PACKAGE_ID } from "../constants.js";
+import { PACKAGE_ID, themeScope } from "../constants.js";
 import { HOLIDAYS, HOLIDAY_BY_ID, standing } from "../holiday-calendar.js";
 import { effective, onSettingsChange } from "../settings.js";
 import { REGISTERED, HOLIDAY_SETS, COMING_SOON, isLoaded, loadHoliday } from "./themes.js";
@@ -64,6 +64,15 @@ function matchesQuery(text, query) {
   return words.every((w) => hay.includes(w));
 }
 
+/** Ids of the GM's and this user's own copies of our sets (Dicer remembers the module a copy came from). */
+function copyIds() {
+  try {
+    return new Set((game.modules.get("dicer")?.api?.listThemesFor?.(themeScope()) ?? []).map((t) => t.id));
+  } catch {
+    return new Set();
+  }
+}
+
 /** Cards this user already uses: their default and anything assigned to a slot. */
 const inUse = (card) => card.isDefault || card.slotCount > 0;
 
@@ -77,9 +86,10 @@ function prepare(app, context) {
   const date = today();
   const hideOffSeason = effective("holidaysInAll") !== false;
   // Names carry no "Dicey:" prefix; the tag says whose set it is: the holiday, or the module.
+  const copies = copyIds();
   const decorate = (card) => {
     const info = holidayOf(card.id, date);
-    if (REGISTERED.has(card.id)) {
+    if (REGISTERED.has(card.id) || copies.has(card.id)) {
       card.sourceLabel = info ? label(info.holiday) : game.i18n.localize("DICEY.Tag.Card");
       card.showBadge = true;
     }
@@ -98,6 +108,7 @@ function prepare(app, context) {
     if (info && !info.inSeason) offSeason++;
     else diceyCount++;
   }
+  diceyCount += all.filter((c) => copies.has(c.card.id)).length;
   // Holidays not loaded yet: one placeholder each, counted by their sets.
   const later = [];
   for (const [holidayId, sets] of HOLIDAY_SETS) {
@@ -117,7 +128,7 @@ function prepare(app, context) {
     context.cards = all.filter((c) => c.info).sort(bySeason).map((c) => c.card);
   } else if (st.tab === "diceyAll") {
     // In season first, then the all-year sets, then the damage type sets in their own section at the end.
-    const ours = all.filter((c) => REGISTERED.has(c.card.id) && (!c.info || c.info.inSeason));
+    const ours = all.filter((c) => (REGISTERED.has(c.card.id) || copies.has(c.card.id)) && (!c.info || c.info.inSeason));
     const isDamage = (c) => REGISTERED.get(c.card.id)?.group === "damage";
     const byName = (a, b) => a.card.name.localeCompare(b.card.name, game.i18n.lang);
     context.cards = [
@@ -176,7 +187,8 @@ function decorateCard(el, themeId, date) {
     badge.prepend(icon, " ");
   }
   badge.removeAttribute("title");
-  const featured = REGISTERED.get(themeId)?.featured ? ` (${game.i18n.localize("DICEY.Holidays.Featured")})` : "";
+  const tag = REGISTERED.get(themeId)?.hero ? "DICEY.Holidays.HeroDie" : REGISTERED.get(themeId)?.featured ? "DICEY.Holidays.Featured" : null;
+  const featured = tag ? ` (${game.i18n.localize(tag)})` : "";
   badge.dataset.tooltip = `${label(info.holiday)}${featured}: ${seasonHint(info)}`;
 }
 
@@ -375,6 +387,7 @@ export function init() {
   Hooks.on("renderApplicationV2", render);
   onSettingsChange(rerender);
   Hooks.on("dicey.themesChanged", rerender);
+  Hooks.on("dicer.moduleThemes", (moduleId) => moduleId === themeScope() && rerender());
 
   const api = game.modules.get(PACKAGE_ID).api;
   api.holidays = {

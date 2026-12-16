@@ -39,6 +39,7 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
       openThemes: DiceySettings.#onOpenThemes,
       openTest: DiceySettings.#onOpenTest,
       openOutpost: DiceySettings.#onOpenOutpost,
+      openHeroPoints: DiceySettings.#onOpenHeroPoints,
     },
   };
 
@@ -54,7 +55,7 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _prepareContext() {
     const isGM = game.user.isGM;
-    const row = (f) => {
+    const row = (f, off = false) => {
       const policy = policyOf(f.key).mode;
       const locked = isLocked(f.key);
       const value = effective(f.key);
@@ -63,12 +64,14 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
         label: t(f.label),
         hint: t(f.hint),
         locked,
+        off,
+        disabled: locked || off,
         lockNote: policy === "forced" ? t("DICEY.Settings.LockedByGM") : policy === "default" && !isGM ? t("DICEY.Settings.DefaultByGM") : "",
         isSwitch: f.type === "switch",
         isSelect: f.type === "select",
         isChecklist: f.type === "checklist",
         checked: value === true,
-        policyBox: isGM && !!f.policy,
+        policyBox: isGM && !!f.policy && !off,
         policy: modesFor(f.key).map((m) => ({ value: m, label: t(`DICEY.Settings.Mode.${m}`), selected: m === policy })),
         policyMode: policy,
       };
@@ -93,13 +96,17 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
       note: isGM ? t("DICEY.Settings.NoteGM") : t("DICEY.Settings.Note"),
       tabs: declaration.sections
         .filter((s) => fieldsIn(s).length)
-        .map((s) => ({
-          id: s.id,
-          icon: s.icon,
-          label: t(s.label),
-          active: s.id === this.#tab,
-          rows: fieldsIn(s).map(row),
-        })),
+        .map((s) => {
+          const status = s.status?.();
+          return {
+            id: s.id,
+            icon: s.icon,
+            label: t(s.label),
+            active: s.id === this.#tab,
+            status,
+            rows: fieldsIn(s).map((f) => row(f, status ? !status.usable : false)),
+          };
+        }),
     };
   }
 
@@ -147,6 +154,20 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   // --- reading and writing the form ---------------------------------------------------------
+  /** A field its section has greyed out: left alone by reset. */
+  #off(k) {
+    return !!this.#row(k)?.classList.contains("is-off");
+  }
+
+  /** Greys rows that only matter while another field holds a value. */
+  #dependents() {
+    for (const f of fieldsOf()) {
+      if (!f.onlyWhen) continue;
+      const other = fieldsOf().find((x) => x.key === f.onlyWhen.key);
+      this.#row(f.key)?.classList.toggle("is-unused", !!other && this.#read(other) !== f.onlyWhen.value);
+    }
+  }
+
   #row(k) {
     return this.element.querySelector(`[data-row="${k}"]`);
   }
@@ -185,11 +206,12 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
     const f = fieldsOf().find((x) => x.key === row?.dataset.row);
     const base = f && this.#base.get(f.key);
     if (!base) return;
+    this.#dependents();
     const changed = !same(this.#read(f), base.value) || this.#mode(f) !== base.mode;
     row.classList.toggle("is-changed", changed);
     const atDefault = same(this.#read(f), defaultOf(f.key)) && this.#mode(f) === "free";
     const button = row.querySelector(".dicey-set-reset-field");
-    if (button) button.disabled = atDefault || isLocked(f.key);
+    if (button) button.disabled = atDefault || isLocked(f.key) || this.#off(f.key);
   }
 
   #elsewhere(storageKey) {
@@ -255,6 +277,11 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
     window.open(OUTPOST_URL, "_blank", "noopener,noreferrer");
   }
 
+  /** Hero Points' own settings window. */
+  static #onOpenHeroPoints() {
+    game.modules.get(PACKAGE_ID).api.heroDie?.openHeroPoints();
+  }
+
   /** Every field back to its default. Form only: nothing is stored until Save. */
   static #onResetAll() {
     for (const f of fieldsOf()) this.#reset(f);
@@ -263,7 +290,7 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
   #resetting = false;
 
   #reset(f) {
-    if (isLocked(f.key)) return;
+    if (isLocked(f.key) || this.#off(f.key)) return;
     this.#resetting = true;
     try {
       this.#write(f, defaultOf(f.key));

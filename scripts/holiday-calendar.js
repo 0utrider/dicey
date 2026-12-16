@@ -108,7 +108,8 @@ function hanukkahWindow(y) {
  */
 export const HOLIDAYS = [
   { id: "new-year", label: "DICEY.Holiday.new-year", icon: "fa-solid fa-champagne-glasses",
-    window: (y) => [d(y - 1, 12, 20), d(y, 1, 7)] },
+    // From the day after Christmas ends, so New Year sets do not take over from Christmas ones.
+    window: (y) => [d(y - 1, 12, 27), d(y, 1, 7)] },
   { id: "lunar-new-year", label: "DICEY.Holiday.lunar-new-year", icon: "fa-solid fa-dragon",
     window: lunarNewYearWindow },
   { id: "valentines", label: "DICEY.Holiday.valentines", icon: "fa-solid fa-heart",

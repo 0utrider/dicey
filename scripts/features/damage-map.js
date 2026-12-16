@@ -1,7 +1,7 @@
 import { themeScope } from "../constants.js";
 import { HOLIDAYS } from "../holiday-calendar.js";
 import { effective, onSettingsChange } from "../settings.js";
-import { REGISTERED, HOLIDAY_SETS, isLoaded, loadHoliday, quietDamageSet } from "./themes.js";
+import { REGISTERED, HOLIDAY_SETS, isLoaded, loadHoliday, quietDamageSet, soundDamageSet } from "./themes.js";
 
 export const id = "damageMap";
 
@@ -46,6 +46,17 @@ function needsQuietCopy() {
   return !version || foundry.utils.isNewerVersion(NATIVE_CUSTOM_SOUND, version);
 }
 
+/** Dicer 1.5.18 gave its Physical set a landing sound per damage type; ours takes the same ones. */
+const PHYSICAL_SOUNDS = { slashing: "hack", piercing: "skewer", bludgeoning: "punch" };
+const FIRST_PHYSICAL_SOUNDS = "1.5.18";
+
+/** The sound a damage type lands with in place of its set's own, or null (older Dicer has none of them). */
+function typeSound(type) {
+  const version = game.modules.get("dicer")?.version;
+  if (!version || foundry.utils.isNewerVersion(FIRST_PHYSICAL_SOUNDS, version)) return null;
+  return PHYSICAL_SOUNDS[type] ?? null;
+}
+
 /**
  * Makes our damage sets the default for each damage type, through Dicer's module defaults: they sit
  * under the GM's World choice and a player's override, and nothing is stored in Dicer's settings.
@@ -63,7 +74,11 @@ function applyDefaults() {
   for (const [type, slug] of Object.entries(TYPE_SETS)) {
     if (!REGISTERED.has(`${scope}.${slug}`)) continue;
     if (!on) map[type] = slug;
-    else map[type] = (quiet && hasCustomSound(type) && quietDamageSet(slug)) || `${scope}.${slug}`;
+    else {
+      const sound = typeSound(type);
+      const copy = quiet && hasCustomSound(type) ? quietDamageSet(slug) : sound && soundDamageSet(slug, sound);
+      map[type] = copy || `${scope}.${slug}`;
+    }
   }
   game.dice3d.addDamageTypeDefaults(map);
   applied = on;

@@ -3,7 +3,7 @@ import { macrosNeedSync, packsNeedPlacement, supported, syncModuleMacros, syncMo
 
 /**
  * World content: the Macros compendium (Dicey Settings, Dice Themes) is copied into
- * world macros in the shared "Outrider's Mods" folder, the same way the other Outrider modules do it
+ * world macros in Dicey's subfolder of the shared "Outrider's Mods" folder, the same way the other Outrider modules do it
  * (scripts/lib/outrider-mods.js, copied verbatim from om-MASTER). Only the active GM syncs, once per
  * module version, and again whenever a pack or macro is found out of place.
  */
@@ -27,6 +27,9 @@ async function fixDevIcons() {
 /** The scopes a synced macro's source id can sit under: a prod install and a dev install of this module. */
 const SCOPES = [DATA_ID, `${DATA_ID}-dev`];
 
+/** Dicey's subfolder inside the shared "Outrider's Mods" macro folder. */
+const FOLDER = { id: "dcyModsMacroFldr", name: "Things Got Dicey" };
+
 /**
  * The shared helper marks a synced macro with `flags[<installed id>].syncedFrom`, and finds it again
  * by that flag only. A world that runs the dev build and later the prod one (or the other way round)
@@ -47,7 +50,7 @@ export async function alignFlags(macros = game.macros) {
 async function syncWorldContent() {
   await alignFlags(); // before the helper looks for the macros it made, so none is made twice
   await syncModulePacks(PACKAGE_ID, { folderNames: [] });
-  await syncModuleMacros(PACKAGE_ID);
+  await syncModuleMacros(PACKAGE_ID, { folder: FOLDER });
   await alignFlags();
   await fixDevIcons();
 }
@@ -57,7 +60,7 @@ export async function ready() {
   await alignFlags().catch((err) => console.warn(`${PACKAGE_ID} | could not align the synced macro flags`, err));
   const version = game.modules.get(PACKAGE_ID).version;
   const updated = game.settings.get(DATA_ID, "syncedVersion") !== version;
-  if (!updated && !packsNeedPlacement(PACKAGE_ID) && !macrosNeedSync(PACKAGE_ID)) return;
+  if (!updated && !packsNeedPlacement(PACKAGE_ID) && !macrosNeedSync(PACKAGE_ID, { folder: FOLDER })) return;
   try {
     await syncWorldContent();
     await game.settings.set(DATA_ID, "syncedVersion", version);

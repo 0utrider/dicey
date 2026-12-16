@@ -1,7 +1,7 @@
-import { DATA_ID, PACKAGE_ID } from "../constants.js";
+import { DATA_ID, PACKAGE_ID, themeScope } from "../constants.js";
 import { effective } from "../settings.js";
 import { SET_INFO, dicerQuietsPets } from "./themes.js";
-import { playScreenFx } from "../screen-fx.js";
+import { SCREEN_FX, playScreenFx } from "../screen-fx.js";
 import { playJingle } from "../jingles.js";
 
 /**
@@ -47,20 +47,63 @@ function outcome(message) {
   return nat20 ? "nat20" : nat1 ? "nat1" : "land";
 }
 
+/**
+ * The Dicey Hero Die in a message, if any: Hero Points puts the look on the bonus die itself, and the
+ * look Dicey hands it names its set (`diceyHero`, see features/hero-die.js).
+ */
+function heroSetOf(message) {
+  for (const roll of message.rolls ?? []) {
+    for (const die of roll.dice ?? []) {
+      const slug = die.options?.appearance?.diceyHero;
+      if (typeof slug === "string") return SET_INFO.get(`${themeScope()}.${slug}`) ?? null;
+    }
+  }
+  return null;
+}
+
+/** What a finished roll calls for: `{ own, jingle }`, the screen effect's name and the jingle's, or null. */
+function effectsFor(message) {
+  const set = SET_INFO.get(themeOf(message));
+  const hero = heroSetOf(message);
+  if (!set?.screen && !set?.jingle && !hero?.screen?.hero) return null;
+  const result = outcome(message);
+  let own = set?.screen?.[result];
+  // the Hero Die's burst gives way to a natural 20 or 1 of the roller's set, not to a small splat
+  if (hero?.screen?.hero && (!own || SCREEN_FX[own]?.minor)) own = hero.screen.hero;
+  return { own: own ?? null, jingle: result === "nat20" ? set?.jingle ?? null : null };
+}
+
 function onRollComplete(messageId) {
   if (!messageId) return;
   const message = game.messages.get(messageId);
   if (!message?.rolls?.length) return;
-  const set = SET_INFO.get(themeOf(message));
-  if (!set?.screen && !set?.jingle) return;
-  const result = outcome(message);
   try {
-    const own = set.screen?.[result];
+    const { own, jingle } = effectsFor(message) ?? {};
     if (own && effective("screenFx") !== false) playScreenFx(own);
     // after the screen effect, so a jingle sits on top of its sleigh bells
-    if (set.jingle && result === "nat20") playJingle(set.jingle, messageId);
+    if (jingle) playJingle(jingle, messageId);
   } catch (err) {
     console.warn(`${PACKAGE_ID} | holiday effect failed`, err);
+  }
+}
+
+/**
+ * Hero Points asks, on each client, before it plays one of its sounds (`outrider-hero-points.sound`,
+ * `context = { name, src, volume, play: true, message }`). A holiday Hero Die replaces the reroll
+ * fanfare, but only where Dicey is about to play a sound of its own; with effect sounds or screen
+ * effects off, the fanfare stays. The other sounds (spend, awe, torch) are left alone.
+ */
+function onHeroPointsSound(context) {
+  try {
+    if (context?.name !== "fanfare") return;
+    const message = context.message;
+    if (!message || !heroSetOf(message)) return;
+    const { own, jingle } = effectsFor(message) ?? {};
+    const burst = !!SCREEN_FX[own]?.sound && effective("screenFx") !== false && effective("fxSound") !== false;
+    const tune = !!jingle && effective("jingles") !== false;
+    if (burst || tune) context.play = false;
+  } catch (err) {
+    console.warn(`${PACKAGE_ID} | could not replace the Hero Points sound`, err);
   }
 }
 
@@ -111,6 +154,7 @@ function endQuiet(messageId) {
 }
 
 export function init() {
+  Hooks.on("outrider-hero-points.sound", onHeroPointsSound);
   Hooks.on("diceSoNiceRollStart", onRollStart);
   Hooks.on("diceSoNiceRollComplete", (id) => {
     onRollComplete(id);

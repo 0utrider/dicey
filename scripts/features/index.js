@@ -11,10 +11,11 @@ import * as themes from "./themes.js";
 import * as damageMap from "./damage-map.js";
 import * as holidays from "./holidays.js";
 import * as holidayDice from "./holiday-dice.js";
+import * as heroDie from "./hero-die.js";
 import * as holidayFx from "./holiday-fx.js";
 import * as welcome from "./welcome.js";
 import * as content from "./content.js";
 import * as effectsTest from "./effects-test.js";
 import * as petHats from "./pet-hats.js";
 
-export const FEATURES = [settings, themes, damageMap, holidays, holidayDice, holidayFx, welcome, content, effectsTest, petHats];
+export const FEATURES = [settings, themes, damageMap, holidays, holidayDice, heroDie, holidayFx, welcome, content, effectsTest, petHats];

@@ -14,8 +14,15 @@
       {{#each tabs}}
       <section class="dicey-set-panel {{#if active}}active{{/if}}" data-panel="{{id}}">
         <header class="dicey-set-panel-head"><h3>{{label}}</h3></header>
+        {{#with status}}
+        <div class="dicey-set-status {{#unless usable}}is-warning{{/unless}}">
+          <p><i class="fa-solid {{#if usable}}fa-circle-info{{else}}fa-triangle-exclamation{{/if}}"></i> {{note}}
+            {{#if link}}<a href="{{link}}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> {{localize "DICEY.Settings.HeroPoints.GetIt"}}</a>{{/if}}</p>
+          {{#if openSettings}}<button type="button" data-action="openHeroPoints"><i class="fa-solid fa-circle-h"></i> {{localize "DICEY.Settings.HeroPoints.Open"}}</button>{{/if}}
+        </div>
+        {{/with}}
         {{#each rows}}
-        <div class="dicey-set-row {{#if locked}}is-locked{{/if}}" data-row="{{key}}">
+        <div class="dicey-set-row {{#if locked}}is-locked{{/if}} {{#if off}}is-off{{/if}}" data-row="{{key}}">
           <div class="dicey-set-text">
             <strong>{{label}}</strong>
             <p>{{hint}}</p>
@@ -23,10 +30,10 @@
           </div>
           <div class="dicey-set-controls">
             {{#if isSwitch}}
-              <label class="dicey-set-toggle"><input type="checkbox" name="{{key}}" {{#if checked}}checked{{/if}} {{#if locked}}disabled{{/if}}><span class="dicey-set-slider"></span></label>
+              <label class="dicey-set-toggle"><input type="checkbox" name="{{key}}" {{#if checked}}checked{{/if}} {{#if disabled}}disabled{{/if}}><span class="dicey-set-slider"></span></label>
             {{/if}}
             {{#if isSelect}}
-              <select name="{{key}}" {{#if locked}}disabled{{/if}}>
+              <select name="{{key}}" {{#if disabled}}disabled{{/if}}>
                 {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
               </select>
             {{/if}}
@@ -55,9 +62,9 @@
   </div>
   <footer class="dicey-set-footer">
     <div class="dicey-set-links">
+      <button type="button" class="dicey-set-link" data-action="openOutpost" data-tooltip="DICEY.Settings.OpenOutpostHint"><img src="{{outpostIcon}}" alt=""> {{localize "DICEY.Settings.OpenOutpost"}}</button>
       <button type="button" class="dicey-set-link" data-action="openThemes" data-tooltip="DICEY.Settings.OpenThemesHint"><i class="fa-solid fa-dice-d20"></i> {{localize "DICEY.Settings.OpenThemes"}}</button>
       {{#if isGM}}<button type="button" class="dicey-set-link" data-action="openTest" data-tooltip="DICEY.Settings.OpenTestHint"><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "DICEY.Settings.OpenTest"}}</button>{{/if}}
-      <button type="button" class="dicey-set-link" data-action="openOutpost" data-tooltip="DICEY.Settings.OpenOutpostHint"><img src="{{outpostIcon}}" alt=""> {{localize "DICEY.Settings.OpenOutpost"}}</button>
     </div>
     <div class="dicey-set-actions">
       <button type="button" class="dicey-set-reset-all" data-action="resetAll" data-tooltip="DICEY.Settings.ResetAllHint"><i class="fa-solid fa-arrow-rotate-left"></i> {{localize "DICEY.Settings.ResetAll"}}</button>

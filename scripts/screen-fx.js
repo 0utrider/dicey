@@ -18,6 +18,10 @@ import { hanukkahNight } from "./holiday-calendar.js";
  *   splat    gravy (or jelly) thrown at the glass, dripping down; splat-cranberry, splat-pie, splat-jelly
  *   splat-small  a little gravy beside each die that just landed, for ordinary rolls
  *   dreidel  a four-sided dreidel spins, wobbles and falls to show gimel (dreidel-win, gelt spills) or nun (dreidel-nun)
+ *   fireworks  bursts over the upper screen; confetti  paper scraps drifting down
+ *   splat-champagne  champagne thrown at the glass
+ *   hero-star, hero-star-ruby    a Christmas Hero Die lands: a great star with turning rays and twinkles
+ *   hero-fireworks, -silver      a New Year Hero Die lands: a ring of bursts round a great star
  *
  * Every client draws its own copy. Nothing here touches the canvas. Reduced motion keeps the
  * drawing but stops the blinking and swaying (see styles/screen-fx.css).
@@ -676,6 +680,78 @@ function splatSmall(svg, w, h, colour = "#6b3a1a", shine = "rgba(255,220,170,.35
 }
 
 
+/** A star path with `points` points, outer radius r, inner radius r * inset. */
+function starPath(points, r, inset) {
+  let out = "";
+  for (let k = 0; k < points * 2; k++) {
+    const a = (Math.PI * k) / points - Math.PI / 2;
+    const q = k % 2 ? r * inset : r;
+    out += `${k ? "L" : "M"}${(Math.cos(a) * q).toFixed(1)},${(Math.sin(a) * q).toFixed(1)} `;
+  }
+  return `${out}Z`;
+}
+
+/** The Hero Die's moment: a great star high on the screen, rays turning behind it, twinkles round it. */
+function heroStar(svg, w, h, { fill = "#ffd75e", edge = "#fff6c8" } = {}) {
+  const size = Math.min(w, h) * 0.13;
+  const at = el("g", { transform: `translate(${w / 2} ${h * 0.28})` }, svg);
+  const rays = el("g", { class: "dicey-hero-rays" }, at);
+  for (let k = 0; k < 16; k++) {
+    const a = (Math.PI * 2 * k) / 16;
+    const len = size * (k % 2 ? 2.4 : 3.6);
+    const spread = 0.06;
+    el("path", {
+      d: `M0,0 L${(Math.cos(a - spread) * len).toFixed(1)},${(Math.sin(a - spread) * len).toFixed(1)} L${(Math.cos(a + spread) * len).toFixed(1)},${(Math.sin(a + spread) * len).toFixed(1)} Z`,
+      fill: edge,
+      opacity: 0.28,
+    }, rays);
+  }
+  const star = el("g", { class: "dicey-hero-star", style: `--glow:${fill}` }, at);
+  el("path", { d: starPath(5, size, 0.45), fill, stroke: edge, "stroke-width": 4, "stroke-linejoin": "round" }, star);
+  el("path", { d: starPath(5, size * 0.55, 0.45), fill: edge, opacity: 0.85 }, star);
+  for (let i = 0; i < 26; i++) {
+    const a = rand(0, Math.PI * 2);
+    const d = rand(size * 1.2, size * 3.8);
+    const p = el("g", { transform: `translate(${(Math.cos(a) * d).toFixed(1)} ${(Math.sin(a) * d * 0.75).toFixed(1)})` }, at);
+    el("path", { d: starPath(4, rand(6, 16), 0.22), fill: i % 3 ? edge : fill, class: "dicey-twinkle", style: `--sd:${rand(0.2, 1.8).toFixed(2)}s` }, p);
+  }
+}
+
+/** One burst of streaks and dots at (x, y), starting after `delay` seconds. */
+function burst(svg, x, y, r, colour, delay) {
+  const at = el("g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, svg);
+  const g = el("g", { class: "dicey-burst", style: `--c:${colour};--sd:${delay.toFixed(2)}s` }, at);
+  for (let k = 0; k < 22; k++) {
+    const a = (Math.PI * 2 * k) / 22 + rand(-0.08, 0.08);
+    const far = r * (k % 2 ? rand(0.55, 0.7) : rand(0.85, 1));
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    el("path", { d: `M${(c * far * 0.45).toFixed(1)},${(s * far * 0.45).toFixed(1)} L${(c * far).toFixed(1)},${(s * far).toFixed(1)}`, stroke: colour, "stroke-width": 3, "stroke-linecap": "round" }, g);
+    el("circle", { cx: (c * far * 1.08).toFixed(1), cy: (s * far * 1.08).toFixed(1), r: 3, fill: "#fff" }, g);
+  }
+}
+
+const PARTY = ["#ffd75e", "#ff4fa0", "#3fd0ff", "#8cff7a", "#c48fff"];
+const SILVER = ["#ffffff", "#9fd8ff", "#ffb0d0", "#d8e4ff"];
+
+function fireworks(svg, w, h, colours = PARTY) {
+  const r = Math.min(w, h) * 0.14;
+  for (let i = 0; i < 7; i++) {
+    burst(svg, w * (0.1 + 0.8 * (((i * 3) % 7) / 6)), rand(h * 0.14, h * 0.5), r * rand(0.7, 1.15), colours[i % colours.length], i * 0.34);
+  }
+}
+
+function heroFireworks(svg, w, h, colours, star) {
+  heroStar(svg, w, h, star);
+  const r = Math.min(w, h) * 0.12;
+  [[0.2, 0.22], [0.8, 0.2], [0.3, 0.55], [0.72, 0.52], [0.5, 0.1]].forEach(([x, y], i) => burst(svg, w * x, h * y, r, colours[i % colours.length], 0.2 + i * 0.3));
+}
+
+function confetti(svg, w, h) {
+  falling(svg, w, h, 110, (g, i) => {
+    el("rect", { x: -4, y: -8, width: 8, height: rand(10, 18), rx: 1, fill: PARTY[i % PARTY.length], class: "dicey-flip", style: `--f:${rand(0.4, 0.9).toFixed(2)}s` }, g);
+  }, { fall: [2.6, 4], delay: 1.2, drift: 200, spin: 540 });
+}
+
 export const SCREEN_FX = {
   // no sound of its own: every set that hangs the lights plays a jingle (sleigh bells are one of them)
   // top: hung over Foundry's side panels too (the chat), still under its windows
@@ -704,6 +780,13 @@ export const SCREEN_FX = {
   "splat-small": { ms: 2400, draw: splatSmall, minor: true },
   "dreidel-win": { ms: 3800, draw: (svg, w, h) => dreidel(svg, w, h, "\u05d2") },
   "dreidel-nun": { ms: 3800, draw: (svg, w, h) => dreidel(svg, w, h, "\u05e0") },
+  fireworks: { ms: 4200, draw: (svg, w, h) => fireworks(svg, w, h), sound: sound("firework.ogg", 0.4), top: true },
+  confetti: { ms: 4800, draw: confetti, top: true },
+  "splat-champagne": { ms: 4200, draw: (svg, w, h) => splat(svg, w, h, "#d8b64a", "rgba(255,250,215,.5)") },
+  "hero-star": { ms: 3400, draw: (svg, w, h) => heroStar(svg, w, h), sound: sound("hero-star.ogg", 0.5), top: true },
+  "hero-star-ruby": { ms: 3400, draw: (svg, w, h) => heroStar(svg, w, h, { fill: "#e0202f", edge: "#ffd75e" }), sound: sound("hero-star.ogg", 0.5), top: true },
+  "hero-fireworks": { ms: 3800, draw: (svg, w, h) => heroFireworks(svg, w, h, PARTY), sound: sound("firework.ogg", 0.45), top: true },
+  "hero-fireworks-silver": { ms: 3800, draw: (svg, w, h) => heroFireworks(svg, w, h, SILVER, { fill: "#cfe4ff", edge: "#ffffff" }), sound: sound("firework.ogg", 0.45), top: true },
 };
 
 let current = null;

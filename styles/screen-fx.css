@@ -243,3 +243,22 @@
 @media (prefers-reduced-motion: reduce) {
   .dicey-sway, .dicey-flip, .dicey-gelt-shade, .dicey-glint, .dicey-dd-wobble { animation: none; }
 }
+
+/* ---- Hero Die star and fireworks ---- */
+.dicey-hero-star { animation: dicey-hero-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both; filter: drop-shadow(0 0 18px var(--glow)) drop-shadow(0 0 44px var(--glow)); }
+.dicey-hero-rays { animation: dicey-hero-turn 14s linear infinite; }
+.dicey-twinkle { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; animation: dicey-twinkle 0.9s ease-in-out var(--sd, 0s) infinite; }
+.dicey-burst { opacity: 0; animation: dicey-burst 1.5s cubic-bezier(0.1, 0.7, 0.3, 1) var(--sd, 0s) both; filter: drop-shadow(0 0 6px var(--c)); }
+@keyframes dicey-hero-pop { from { transform: scale(0) rotate(-140deg); } to { transform: scale(1) rotate(0); } }
+@keyframes dicey-hero-turn { to { transform: rotate(360deg); } }
+@keyframes dicey-twinkle { 0%, 100% { opacity: 0; transform: scale(0.3); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes dicey-burst {
+  0% { opacity: 0; transform: scale(0.05); }
+  8% { opacity: 1; }
+  65% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(26px) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dicey-hero-star, .dicey-hero-rays, .dicey-twinkle { animation: none; opacity: 1; }
+  .dicey-burst { animation: none; opacity: 0.85; }
+}

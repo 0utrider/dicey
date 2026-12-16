@@ -16,13 +16,13 @@ export const UPCOMING_DAYS = 30;
 
 /**
  * Every theme registered with Dicer, by Dicer theme id:
- * `{ slug, name, holiday, featured, group, screen, jingle, sounds }` (holiday id or null; featured marks the lead set of a
+ * `{ slug, name, holiday, featured, hero, heroFeatured, tint, group, screen, jingle, sounds }` (holiday id or null; featured marks the lead set of a
  * holiday; group "damage" for the damage type sets).
  */
 export const REGISTERED = new Map();
 
 /**
- * Every holiday set in the pack, registered or not, by holiday id: `[{ id, slug, name, featured, screen, jingle }]`.
+ * Every holiday set in the pack, registered or not, by holiday id: `[{ id, slug, name, featured, hero, heroFeatured, tint, screen, jingle }]`.
  * Only released holidays are listed; the rest are "coming soon".
  */
 export const HOLIDAY_SETS = new Map();
@@ -126,7 +126,7 @@ function quietLandings(rules, { skip20, skip1 }) {
 
 function register(entry) {
   // fx: shelved JB2A effects (docs/shelved-jb2a-effects.md), dropped if an old pack still has them
-  const { slug, tier, holiday, featured, group, fx, screen, jingle, leds, ...theme } = entry;
+  const { slug, tier, holiday, featured, hero, heroFeatured, tint, group, fx, screen, jingle, leds, ...theme } = entry;
   if (Array.isArray(theme.rules)) theme.rules = theme.rules.map(resolveSound);
   if (Array.isArray(theme.rules)) theme.rules = quietLandings(theme.rules, { skip20: !!(screen?.nat20 || jingle), skip1: !!screen?.nat1 });
   const scope = themeScope();
@@ -135,12 +135,15 @@ function register(entry) {
   if (theme.appearance?.numbers?.font) {
     theme.appearance = { ...theme.appearance, numbers: { ...theme.appearance.numbers, font: resolveFont(theme.appearance.numbers.font) } };
   }
+  // A Hero Die wears the look alone (no theme), so its lights travel as a named material in the look.
+  const material = hero && leds && ledsOn() ? heroMaterialKey(slug) : null;
+  if (material && typeof dicerApi.registerMaterial === "function") theme.appearance = { ...theme.appearance, material };
   const sounds = ownSounds(entry);
   // quiet the dice pets on its rolls (older Dicer: features/holiday-fx.js does it by hand); the switch takes effect on reload
   if (sounds && quietPetsOn() && dicerQuietsPets()) theme.pets = { volume: 0 };
   const options = { moduleId: scope };
   // a material hook is taken when the theme registers, so the switch takes effect on reload
-  if (leds && ledsOn()) options.material = ledMaterial(`${scope}-leds-${slug}`.slice(0, 64), leds);
+  if (leds && ledsOn() && !theme.appearance?.material) options.material = ledMaterial(`${scope}-leds-${slug}`.slice(0, 64), leds);
   const done = dicerApi.registerTheme({ ...theme, id: themeId, perType: {} }, options);
   if (!done) {
     console.warn(`${PACKAGE_ID} | Dicer rejected theme "${slug}"`);
@@ -151,6 +154,9 @@ function register(entry) {
     name: theme.name,
     holiday: HOLIDAY_BY_ID.has(holiday) ? holiday : null,
     featured: featured === true,
+    hero: hero === true,
+    heroFeatured: heroFeatured === true,
+    tint: tint ?? null,
     group: group ?? null,
     screen: screen ?? null,
     jingle: jingle ?? null,
@@ -160,30 +166,54 @@ function register(entry) {
 }
 
 const DAMAGE_ENTRIES = new Map(); // slug -> pack entry of a damage set, for its quiet copy
-const QUIET = new Set(); // theme ids of the quiet copies registered so far
+const COPIES = new Set(); // theme ids of the hidden copies registered so far
 
 /**
- * A damage set's quiet copy: the same look and effects, without its rule sounds. A damage type the GM
- * gave a custom sound in Dicer's damage type map uses it, so the custom sound replaces ours as it
- * replaces Dicer's own. Dicer only swaps a built-in set's landing sound. The copy is left out of the
- * theme browser and Dicey's lists (it is not in REGISTERED). Returns its theme id, or null.
+ * A hidden copy of a damage set, with the same look and other rules than the set's own. It is left out of
+ * the theme browser and Dicey's lists (it is not in REGISTERED). Returns its theme id, or null.
  */
-export function quietDamageSet(slug) {
+function damageCopy(slug, suffix, changeRules) {
   const scope = themeScope();
-  const themeId = `${scope}.${slug}-quiet`;
-  if (QUIET.has(themeId)) return themeId;
+  const themeId = `${scope}.${slug}-${suffix}`;
+  if (COPIES.has(themeId)) return themeId;
   const entry = DAMAGE_ENTRIES.get(slug);
   if (!entry || !dicerApi) return null;
-  const { slug: _s, tier, holiday, featured, group, fx, screen, jingle, leds, ...theme } = entry;
-  theme.rules = (theme.rules ?? [])
-    .map(({ sound, ...rule }) => rule)
-    .filter((rule) => rule.effect || rule.moment || rule.macro);
+  const { slug: _s, tier, holiday, featured, hero, heroFeatured, tint, group, fx, screen, jingle, leds, ...theme } = entry;
+  theme.rules = changeRules(theme.rules ?? []).map(resolveSound);
   if (theme.appearance?.numbers?.font) {
     theme.appearance = { ...theme.appearance, numbers: { ...theme.appearance.numbers, font: resolveFont(theme.appearance.numbers.font) } };
   }
   if (!dicerApi.registerTheme({ ...theme, id: themeId, perType: {} }, { moduleId: scope, showInAll: false })) return null;
-  QUIET.add(themeId);
+  COPIES.add(themeId);
   return themeId;
+}
+
+/**
+ * A damage set's quiet copy: no rule sounds. A damage type the GM gave a custom sound in Dicer's damage
+ * type map uses it, so the custom sound replaces ours as it replaces Dicer's own. Only Dicer older than
+ * 1.5.2 needs it.
+ */
+export function quietDamageSet(slug) {
+  return damageCopy(slug, "quiet", (rules) =>
+    rules.map(({ sound, ...rule }) => rule).filter((rule) => rule.effect || rule.moment || rule.macro),
+  );
+}
+
+/** A damage set's copy that lands with one of Dicer's built-in sounds in place of its own. */
+export function soundDamageSet(slug, builtin) {
+  return damageCopy(slug, builtin, (rules) => rules.map((rule) => (rule.sound ? { ...rule, sound: { ...rule.sound, builtin } } : rule)));
+}
+
+const heroMaterialKey = (slug) => `${themeScope()}-hero-${slug}`.slice(0, 64);
+
+/**
+ * Registers a Hero Die set's lights on every client at start, loaded or not: another player's Hero Die
+ * names the material in its look and must draw here too.
+ */
+function registerHeroMaterial(entry) {
+  if (!entry.hero || !entry.leds || !ledsOn() || typeof dicerApi.registerMaterial !== "function") return;
+  const key = heroMaterialKey(entry.slug);
+  dicerApi.registerMaterial(themeScope(), ledMaterial(key, entry.leds));
 }
 
 /** True once a holiday's sets are registered with Dicer. */
@@ -256,10 +286,13 @@ async function loadAll(api) {
       COMING_SOON.push(holidayId);
       continue;
     }
-    for (const e of entries) noteInfo(e);
+    for (const e of entries) {
+      noteInfo(e);
+      registerHeroMaterial(e);
+    }
     HOLIDAY_SETS.set(
       holidayId,
-      entries.map((e) => ({ id: `${scope}.${e.slug}`, slug: e.slug, name: e.name, featured: e.featured === true, screen: e.screen ?? null, jingle: e.jingle ?? null })),
+      entries.map((e) => ({ id: `${scope}.${e.slug}`, slug: e.slug, name: e.name, featured: e.featured === true, hero: e.hero === true, heroFeatured: e.heroFeatured === true, tint: e.tint ?? null, screen: e.screen ?? null, jingle: e.jingle ?? null })),
     );
     const s = standing(HOLIDAY_BY_ID.get(holidayId), now);
     const soon = s && (s.inSeason || (s.start - now) / 86_400_000 <= UPCOMING_DAYS);

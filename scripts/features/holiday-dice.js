@@ -33,10 +33,13 @@ function dicerLocked() {
   }
 }
 
-/** In-season holidays this user has not skipped, newest start first, with their sets. */
-export function liveHolidays(date = today()) {
+/**
+ * In-season holidays this user has not skipped, newest start first, with their sets: the Hero Die sets
+ * with `hero`, else the others, so a user's everyday dice never match the Hero Die by chance.
+ */
+export function liveHolidays(date = today(), { hero = false } = {}) {
   const skip = new Set(effective("holidaySkip") ?? []);
-  const sets = [...REGISTERED].filter(([, t]) => t.holiday);
+  const sets = [...REGISTERED].filter(([, t]) => t.holiday && !!t.hero === hero);
   return HOLIDAYS.filter((h) => !skip.has(h.id))
     .map((h) => ({ holiday: h, s: standing(h, date) }))
     .filter(({ s }) => s?.inSeason)

@@ -5,6 +5,7 @@ import { SCREEN_FX, clearScreenFx, playScreenFx, screenFxShowing, setMenorahNigh
 import { HOLIDAY_SETS, REGISTERED, isLoaded, loadHoliday } from "./themes.js";
 import { TYPE_SETS } from "./damage-map.js";
 import { JINGLE_POOL, playJingle } from "../jingles.js";
+import { heroLookFor, heroSets } from "./hero-die.js";
 import { HATS, forceHat, forcedHat, hatInSeason, petHatsSupported } from "./pet-hats.js";
 
 /**
@@ -154,6 +155,32 @@ async function damageRoll(type, { everyone = false } = {}) {
   }
 }
 
+/** A Hero Die as Hero Points builds one: a d6 wearing the set's look on the die itself. */
+async function heroRoll(slug, { everyone = false } = {}) {
+  if (!game.user.isGM) throw new Error(t("DICEY.Test.GMOnly"));
+  const look = heroLookFor(slug)?.look;
+  if (!look) throw new Error(`no look for ${slug}`);
+  const roll = await new Roll("1d6").evaluate();
+  roll.dice[0].options.appearance = look;
+  roll.options.diceyEffectsTest = true;
+  let messageId = null;
+  let hook = null;
+  const finished = new Promise((resolve) => {
+    hook = Hooks.on("diceSoNiceRollComplete", (id) => id === messageId && resolve());
+    setTimeout(resolve, 15000);
+  });
+  try {
+    const message = await roll.toMessage(
+      { flavor: testTag(), flags: testFlags() },
+      { rollMode: everyone ? CONST.DICE_ROLL_MODES.PUBLIC : CONST.DICE_ROLL_MODES.SELF },
+    );
+    messageId = message.id;
+    await finished;
+  } finally {
+    Hooks.off("diceSoNiceRollComplete", hook);
+  }
+}
+
 /** Our damage sets with the damage types that use them: `[{ name, types }]`, in pack order. */
 function damageSets() {
   const out = [];
@@ -194,6 +221,7 @@ class EffectsTest extends ApplicationV2 {
       hat: EffectsTest.#onHat,
       petRoll: EffectsTest.#onPetRoll,
       damageRoll: EffectsTest.#onDamageRoll,
+      heroRoll: EffectsTest.#onHeroRoll,
       stop: EffectsTest.#onStop,
     },
   };
@@ -214,7 +242,7 @@ class EffectsTest extends ApplicationV2 {
     const full = groups
       .map(({ holiday, sets }) => {
         const effects = new Map(); // "name|outcome" -> true
-        for (const s of sets) for (const [o, name] of Object.entries(s.screen ?? {})) effects.set(`${name}|${o}`, { name, o });
+        for (const s of sets) for (const [o, name] of Object.entries(s.screen ?? {})) if (o in OUTCOMES) effects.set(`${name}|${o}`, { name, o });
         // jingles play on a natural 20: one button per tune, "random" for the sets that draw from the pool
         for (const s of sets) if (s.jingle) effects.set(`jingle:${s.jingle}|nat20`, { name: `jingle:${s.jingle}`, o: "nat20" });
         if (!effects.size) return "";
@@ -264,6 +292,10 @@ class EffectsTest extends ApplicationV2 {
       .map(({ name, types }) => `<div class="dicey-test-set"><span>${esc(name)}</span>${types.map((type) => btn("damageRoll", esc(type), { type }, "small")).join("")}</div>`)
       .join("");
 
+    const heroes = heroSets()
+      .map((s) => btn("heroRoll", `<i class="${holidayIcon(s.holiday)}"></i> ${esc(s.name)}`, { set: s.slug }, "small"))
+      .join("");
+
     return `
       <div class="dicey-test-root">
         <header class="dicey-set-top">
@@ -283,6 +315,7 @@ class EffectsTest extends ApplicationV2 {
         <div class="dicey-test-body">
           <section><h3>${esc(t("DICEY.Test.Full"))}</h3><p class="dicey-set-note">${esc(t("DICEY.Test.FullHint"))}</p>${full}</section>
           <section><h3>${esc(t("DICEY.Test.BySet"))}</h3><p class="dicey-set-note">${esc(t("DICEY.Test.BySetHint"))}</p>${bySet}</section>
+          <section><h3>${esc(t("DICEY.Test.Hero"))}</h3><p class="dicey-set-note">${esc(t("DICEY.Test.HeroHint"))}</p><div class="dicey-test-row">${heroes}</div></section>
           <section><h3>${esc(t("DICEY.Test.Damage"))}</h3><p class="dicey-set-note">${esc(t("DICEY.Test.DamageHint"))}</p><div class="dicey-test-row">${chip("DICEY.Settings.damageSets.Name", game.settings.get(DATA_ID, "damageSets") !== false)}</div>${damage}</section>
           <section><h3>${esc(t("DICEY.Test.Only"))}</h3><p class="dicey-set-note">${esc(t("DICEY.Test.OnlyHint"))}</p><div class="dicey-test-row">${only}</div></section>
           <section><h3>${esc(t("DICEY.Test.Jingles"))}</h3><p class="dicey-set-note">${esc(t("DICEY.Test.JinglesHint"))}</p><div class="dicey-test-row">${jingles}</div></section>
@@ -426,6 +459,10 @@ class EffectsTest extends ApplicationV2 {
 
   static #onDamageRoll(_event, target) {
     this.#play(async () => damageRoll(target.dataset.type, { everyone: this.#everyone }));
+  }
+
+  static #onHeroRoll(_event, target) {
+    this.#play(async () => heroRoll(target.dataset.set, { everyone: this.#everyone }));
   }
 
   static #onStop() {
