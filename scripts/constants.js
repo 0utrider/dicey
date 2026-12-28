@@ -17,5 +17,8 @@ export const prodActive = () => PACKAGE_ID !== DATA_ID && !!game.modules.get(DAT
  */
 export const themeScope = () => (game.modules.get(DATA_ID) ? DATA_ID : PACKAGE_ID);
 
-/** True on Dicer 2 and later, the add-on on Dice So Nice, which draws dice its own way. */
-export const onDicer2 = () => !foundry.utils.isNewerVersion("2.0.0", game.modules.get("dicer")?.version ?? "0");
+/** True when the Dicer on this server is one Dicey works with: 2.0.1 or later, the add-on for Dice So Nice. */
+export const dicerFits = () => !foundry.utils.isNewerVersion("2.0.1", game.modules.get("dicer")?.version ?? "0");
+
+/** True while Dicer 2 runs in this world. Without it, Dicey's sets come from Dice So Nice alone (features/native-sets.js). */
+export const dicerActive = () => !!game.modules.get("dicer")?.active && dicerFits();

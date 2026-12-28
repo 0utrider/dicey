@@ -1,6 +1,8 @@
 import { PACKAGE_ID } from "./constants.js";
 import { effective } from "./settings.js";
 import { hanukkahNight } from "./holiday-calendar.js";
+import { DRAGONS } from "./dragons.js";
+import * as lunar from "./lunar-fx.js";
 import { LIQUIDS, playSplash } from "./splash-fx.js";
 
 /**
@@ -24,6 +26,9 @@ import { LIQUIDS, playSplash } from "./splash-fx.js";
  *   splash-champagne-toss  the cork flies, champagne shooting after it across the screen. Use a splash
  *                   (splash-fx.js) for anything watery, a splat for anything thick
  *   hero-star, hero-star-ruby    a Christmas Hero Die lands: a great star with turning rays and twinkles
+ *   lunar-coins, -lanterns, -dragon, -petals-mai, -petals-dao, -ribbons, -scarf, -flags, -nian
+ *                   the Lunar New Year sets' own (lunar-fx.js, where each is described)
+ *   hero-moon, hero-firecrackers  a Lunar New Year Hero Die lands
  *   hero-fireworks, -silver      a New Year Hero Die lands: a ring of bursts round a great star
  *
  * Every client draws its own copy. Nothing here touches the canvas. Reduced motion keeps the
@@ -32,13 +37,13 @@ import { LIQUIDS, playSplash } from "./splash-fx.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const BULB_COLOURS = ["#ff3b3b", "#35d36b", "#ffd23f", "#3fa8ff", "#ff7bd0"];
-const el = (tag, attrs = {}, parent) => {
+export const el = (tag, attrs = {}, parent) => {
   const node = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
   parent?.appendChild(node);
   return node;
 };
-const rand = (a, b) => a + Math.random() * (b - a);
+export const rand = (a, b) => a + Math.random() * (b - a);
 const sound = (file, volume) => ({ src: `modules/${PACKAGE_ID}/assets/sounds/${file}`, volume });
 
 /** A point on a quadratic curve [p0, c, p1] at t, and the curve's sideways normal there. */
@@ -454,7 +459,7 @@ function menorah(svg, w, h, out = false) {
 const rnd = (n) => Math.floor(Math.random() * n);
 
 /** Things falling from above: `make(group, i)` draws one at the origin. They start at staggered times. */
-function falling(svg, w, h, count, make, { fall = [2.4, 3.6], delay = 1.2, drift = 140, spin = 360 } = {}) {
+export function falling(svg, w, h, count, make, { fall = [2.4, 3.6], delay = 1.2, drift = 140, spin = 360 } = {}) {
   for (let i = 0; i < count; i++) {
     const outer = el("g", { transform: `translate(${rand(0, w)} -50)` }, svg);
     const inner = el("g", {
@@ -483,7 +488,7 @@ function snow(svg, w, h, { count = 70, fall = [3, 4.6], delay = 1.2 } = {}) {
 }
 
 /** Gold and silver foil for the gelt, in bands like crinkled foil catching the light. */
-function geltDefs(svg) {
+export function geltDefs(svg) {
   const d = el("defs", {}, svg);
   const bands = (id, stops) => {
     const g = el("linearGradient", { id, x1: "0", y1: "0", x2: "1", y2: "1" }, d);
@@ -791,7 +796,7 @@ function splatSmall(svg, w, h, colour = "#6b3a1a", shine = "rgba(255,220,170,.35
 
 
 /** A star path with `points` points, outer radius r, inner radius r * inset. */
-function starPath(points, r, inset) {
+export function starPath(points, r, inset) {
   let out = "";
   for (let k = 0; k < points * 2; k++) {
     const a = (Math.PI * k) / points - Math.PI / 2;
@@ -828,7 +833,7 @@ function heroStar(svg, w, h, { fill = "#ffd75e", edge = "#fff6c8" } = {}) {
 }
 
 /** One burst of streaks and dots at (x, y), starting after `delay` seconds. */
-function burst(svg, x, y, r, colour, delay) {
+export function burst(svg, x, y, r, colour, delay) {
   const at = el("g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, svg);
   const g = el("g", { class: "dicey-burst", style: `--c:${colour};--sd:${delay.toFixed(2)}s` }, at);
   for (let k = 0; k < 22; k++) {
@@ -897,6 +902,19 @@ export const SCREEN_FX = {
   "hero-star": { ms: 3400, draw: (svg, w, h) => heroStar(svg, w, h), sound: sound("hero-star.ogg", 0.5), top: true },
   "hero-star-ruby": { ms: 3400, draw: (svg, w, h) => heroStar(svg, w, h, { fill: "#e0202f", edge: "#ffd75e" }), sound: sound("hero-star.ogg", 0.5), top: true },
   "hero-fireworks": { ms: 3800, draw: (svg, w, h) => heroFireworks(svg, w, h, PARTY), sound: sound("firework.ogg", 0.45), top: true },
+  "lunar-coins": { ms: 4000, draw: lunar.cashCoins, sound: sound("gelt-shower.ogg", 0.4) },
+  "lunar-lanterns": { ms: 5400, draw: lunar.lanterns, sound: sound("lunar-strings.ogg", 0.4), top: true },
+  "lunar-dragon": { ms: 5000, draw: lunar.dragon, sound: sound("lion-drum.ogg", 0.5), top: true },
+  // dragon-red, dragon-gold...: that dragon flies past and breathes
+  ...Object.fromEntries(Object.entries(DRAGONS).map(([key, wyrm]) => [`dragon-${key}`, { ms: 5000, draw: (svg, w, h) => lunar.dragon(svg, w, h, wyrm), sound: sound("dragon-roar.ogg", 0.5), top: true }])),
+  "lunar-petals-mai": { ms: 5200, draw: (svg, w, h) => lunar.petals(svg, w, h, lunar.MAI), sound: sound("lunar-strings.ogg", 0.4) },
+  "lunar-petals-dao": { ms: 5200, draw: (svg, w, h) => lunar.petals(svg, w, h, lunar.DAO), sound: sound("lunar-strings.ogg", 0.4) },
+  "lunar-ribbons": { ms: 4600, draw: lunar.ribbons, sound: sound("silk-wind.ogg", 0.45), top: true },
+  "lunar-scarf": { ms: 4600, draw: lunar.scarf, sound: sound("silk-wind.ogg", 0.45), top: true },
+  "lunar-flags": { ms: 5000, draw: lunar.flags, sound: sound("silk-wind.ogg", 0.5), top: true },
+  "lunar-nian": { ms: 4200, draw: lunar.nianFlees, sound: sound("firecrackers.ogg", 0.4), top: true },
+  "hero-moon": { ms: 4200, draw: (svg, w, h) => lunar.heroMoon(svg, w, h, SILVER), sound: sound("firework.ogg", 0.4), top: true },
+  "hero-firecrackers": { ms: 3800, draw: lunar.firecrackers, sound: sound("firecrackers.ogg", 0.45), top: true },
   "hero-fireworks-silver": { ms: 3800, draw: (svg, w, h) => heroFireworks(svg, w, h, SILVER, { fill: "#cfe4ff", edge: "#ffffff" }), sound: sound("firework.ogg", 0.45), top: true },
 };
 

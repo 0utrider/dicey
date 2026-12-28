@@ -171,3 +171,10 @@ export function daysUntil(holiday, date = new Date()) {
   if (!s || s.inSeason) return 0;
   return Math.round((s.start - startOfDay(date)) / 86_400_000);
 }
+
+let shownDate = null;
+/** The date Dicey goes by: today, or the day set for checking the windows (api.holidays.preview). */
+export const today = () => shownDate ?? new Date();
+export const setToday = (date) => {
+  shownDate = date && !Number.isNaN(date.getTime()) ? date : null;
+};

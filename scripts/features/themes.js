@@ -1,10 +1,13 @@
-import { onDicer2, PACKAGE_ID, themeScope } from "../constants.js";
-import { HOLIDAY_BY_ID, standing } from "../holiday-calendar.js";
+import { dicerActive, PACKAGE_ID, themeScope } from "../constants.js";
+import { HOLIDAY_BY_ID, standing, today } from "../holiday-calendar.js";
 import { registerFonts, resolveFont } from "../fonts.js";
+import { insideMaterial } from "../inside-material.js";
 import { ledMaterial } from "../led-material.js";
 import { metalMaterial } from "../metal-material.js";
 import { effective } from "../settings.js";
 import { SCREEN_FX } from "../screen-fx.js";
+import { surfaceMaterial } from "../surface-material.js";
+import { registerNativeSet } from "./native-sets.js";
 
 export const id = "themes";
 
@@ -18,7 +21,7 @@ export const UPCOMING_DAYS = 30;
 /**
  * Every theme registered with Dicer, by Dicer theme id:
  * `{ slug, name, holiday, featured, hero, heroFeatured, tint, group, screen, jingle, sounds }` (holiday id or null; featured marks the lead set of a
- * holiday; group "damage" for the damage type sets).
+ * holiday; group "damage" for the damage type sets, "dragon" for the dragons, with their `family`).
  */
 export const REGISTERED = new Map();
 
@@ -50,7 +53,10 @@ function noteInfo(entry) {
   SET_INFO.set(`${themeScope()}.${entry.slug}`, { screen: entry.screen ?? null, jingle: entry.jingle ?? null, sounds: ownSounds(entry) });
 }
 
-/** Holidays that have sets but are not released yet: shown as one "Coming soon" card. */
+/**
+ * Holidays that have sets but are not released yet: shown as one "Coming soon" card. A set of theirs marked `early`
+ * in the pack can be picked already; the holiday switch leaves it alone until the mark is gone.
+ */
 export const COMING_SOON = [];
 
 const pending = new Map(); // holiday id -> raw pack entries not yet registered
@@ -83,20 +89,18 @@ function patched(base, patch) {
 
 /**
  * Dice So Nice draws the digits on most dice about a third larger than Dicer 1 did, so they crowd the face.
- * From 2.0.2 Dicer brings each die back to its Dicer 1 size itself; on 2.0.0 and 2.0.1 all of them are scaled here.
+ * From 2.0.2 Dicer brings each die back to its Dicer 1 size itself; before that, all of them are scaled here.
  */
 const numberScale = () => (foundry.utils.isNewerVersion("2.0.2", game.modules.get("dicer")?.version ?? "0") ? 0.85 : 1);
 
 /**
- * A theme pack's sets, with the look each needs on the Dicer in use: a set's `dicer2` is a partial
- * appearance, laid over its own on Dicer 2 only, where some materials, glows and fonts draw differently.
- * Number sizes in the pack, `dicer2` included, are Dicer 1 sizes; they are scaled here where Dicer 2 does not (numberScale).
+ * A theme pack's sets. Their looks were made on Dicer 1: a set's `dicer2` is a partial appearance laid
+ * over its own, for materials, glows and fonts that Dicer 2 draws differently. Number sizes in the pack,
+ * `dicer2` included, are Dicer 1 sizes; they are scaled here where Dicer does not (numberScale).
  */
 async function fetchPack(path) {
   const pack = await fetchJson(path);
-  const two = onDicer2();
   return pack.map(({ dicer2, ...entry }) => {
-    if (!two) return entry;
     const look = patched(entry.appearance ?? {}, dicer2 ?? {});
     const size = Math.round((look.numbers?.size ?? 1) * numberScale() * 100) / 100;
     return { ...entry, appearance: patched(look, { numbers: { size } }) };
@@ -172,7 +176,7 @@ function quietLandings(rules, { skip20, skip1 }) {
 
 function register(entry) {
   // fx: shelved JB2A effects (docs/shelved-jb2a-effects.md), dropped if an old pack still has them
-  const { slug, tier, holiday, featured, hero, heroFeatured, tint, group, fx, screen, jingle, leds, metal, ...theme } = entry;
+  const { slug, tier, holiday, featured, hero, heroFeatured, tint, group, family, fx, screen, jingle, leds, metal, inside, surface, early, dsn, ...theme } = entry;
   if (Array.isArray(theme.rules)) theme.rules = theme.rules.map(quietMoment).map(resolveSound);
   if (Array.isArray(theme.rules)) theme.rules = quietLandings(theme.rules, { skip20: !!(screen?.nat20 || jingle), skip1: !!screen?.nat1 });
   const scope = themeScope();
@@ -181,36 +185,48 @@ function register(entry) {
   if (theme.appearance?.numbers?.font) {
     theme.appearance = { ...theme.appearance, numbers: { ...theme.appearance.numbers, font: resolveFont(theme.appearance.numbers.font) } };
   }
-  // A Hero Die wears the look alone (no theme), so its lights travel as a named material in the look.
-  const material = hero && leds && ledsOn() ? heroMaterialKey(slug) : null;
+  // A Hero Die wears the look alone (no theme), so its own material travels by name in the look.
+  const material = hero && ownMaterial("x", entry) ? heroMaterialKey(slug) : null;
   if (material && typeof dicerApi.registerMaterial === "function") theme.appearance = { ...theme.appearance, material };
   const sounds = ownSounds(entry);
   // quiet the dice pets on its rolls (older Dicer: features/holiday-fx.js does it by hand); the switch takes effect on reload
   if (sounds && quietPetsOn() && dicerQuietsPets()) theme.pets = { volume: 0 };
-  const options = { moduleId: scope };
+  // Dicer's browser: whose set it is on the card, and holiday sets out of season left out of All
+  const season = HOLIDAY_BY_ID.get(holiday);
+  theme.badge = game.i18n.localize(season ? `DICEY.HolidayTag.${season.id}` : group === "dragon" ? "DICEY.Tag.Dragon" : "DICEY.Tag.Short");
+  const showInAll = () => !season || effective("holidaysInAll") === false || !!standing(season, today())?.inSeason;
+  const options = { moduleId: scope, showInAll };
   // a material hook is taken when the theme registers, so the switch takes effect on reload
-  if (leds && ledsOn() && !theme.appearance?.material) options.material = ledMaterial(`${scope}-leds-${slug}`.slice(0, 64), leds);
-  // Dicer 2 only: Dicer 1 lights its own metal well
-  else if (metal && onDicer2()) options.material = metalMaterial(`${scope}-metal-${slug}`.slice(0, 64), metal);
+  const kind = leds && ledsOn() ? "leds" : metal ? "metal" : inside ? "inside" : "surface";
+  const own = theme.appearance?.material ? null : ownMaterial(`${scope}-${kind}-${slug}`.slice(0, 64), entry);
+  if (own) options.material = own;
   const done = dicerApi.registerTheme({ ...theme, id: themeId, perType: {} }, options);
   if (!done) {
     console.warn(`${PACKAGE_ID} | Dicer rejected theme "${slug}"`);
     return false;
   }
+  list(themeId, entry);
+  return true;
+}
+
+/** Puts a set on Dicey's own list (REGISTERED). */
+function list(themeId, entry) {
+  const { slug, holiday, featured, hero, heroFeatured, tint, group, family, screen, jingle } = entry;
   REGISTERED.set(themeId, {
     slug,
-    name: theme.name,
+    name: entry.name,
     holiday: HOLIDAY_BY_ID.has(holiday) ? holiday : null,
     featured: featured === true,
+    early: entry.early === true,
     hero: hero === true,
     heroFeatured: heroFeatured === true,
     tint: tint ?? null,
     group: group ?? null,
+    family: family ?? null,
     screen: screen ?? null,
     jingle: jingle ?? null,
-    sounds,
+    sounds: ownSounds(entry),
   });
-  return true;
 }
 
 const DAMAGE_ENTRIES = new Map(); // slug -> pack entry of a damage set, for its quiet copy
@@ -252,16 +268,25 @@ export function soundDamageSet(slug, builtin) {
   return damageCopy(slug, builtin, (rules) => rules.map((rule) => (rule.sound ? { ...rule, sound: { ...rule.sound, builtin } } : rule)));
 }
 
+/** The material hook a pack entry asks for, or null. */
+function ownMaterial(key, { leds, metal, inside, surface }) {
+  if (leds && ledsOn()) return ledMaterial(key, leds);
+  if (metal) return metalMaterial(key, metal);
+  if (inside) return insideMaterial(key, inside);
+  return surface ? surfaceMaterial(key, surface) : null;
+}
+
 const heroMaterialKey = (slug) => `${themeScope()}-hero-${slug}`.slice(0, 64);
 
 /**
- * Registers a Hero Die set's lights on every client at start, loaded or not: another player's Hero Die
+ * Registers a Hero Die set's own material (lights, crescents, embers) on every client at start, loaded or not: another player's Hero Die
  * names the material in its look and must draw here too.
  */
 function registerHeroMaterial(entry) {
-  if (!entry.hero || !entry.leds || !ledsOn() || typeof dicerApi.registerMaterial !== "function") return;
+  if (!entry.hero || typeof dicerApi.registerMaterial !== "function") return;
   const key = heroMaterialKey(entry.slug);
-  dicerApi.registerMaterial(themeScope(), ledMaterial(key, entry.leds));
+  const material = ownMaterial(key, entry);
+  if (material) dicerApi.registerMaterial(themeScope(), material);
 }
 
 /** True once a holiday's sets are registered with Dicer. */
@@ -332,16 +357,24 @@ async function loadAll(api) {
   for (const [holidayId, entries] of byHoliday) {
     if (!released.has(holidayId) && !draftsOn()) {
       COMING_SOON.push(holidayId);
+      const early = entries.filter((e) => e.early);
+      if (!early.length) continue;
+      listHoliday(holidayId, early);
+      total += early.length;
+      for (const e of early) {
+        noteInfo(e);
+        registerNativeSet(e);
+        if (register(e)) ok++;
+      }
       continue;
     }
     for (const e of entries) {
       noteInfo(e);
       registerHeroMaterial(e);
     }
-    HOLIDAY_SETS.set(
-      holidayId,
-      entries.map((e) => ({ id: `${scope}.${e.slug}`, slug: e.slug, name: e.name, featured: e.featured === true, hero: e.hero === true, heroFeatured: e.heroFeatured === true, tint: e.tint ?? null, screen: e.screen ?? null, jingle: e.jingle ?? null })),
-    );
+    listHoliday(holidayId, entries);
+    // for a player whose look was saved while Dicer was off, until they next log in
+    for (const e of entries) registerNativeSet(e);
     const s = standing(HOLIDAY_BY_ID.get(holidayId), now);
     const soon = s && (s.inSeason || (s.start - now) / 86_400_000 <= UPCOMING_DAYS);
     const used = entries.some((e) => inUse.has(e.slug));
@@ -356,6 +389,34 @@ async function loadAll(api) {
   );
 }
 
+function listHoliday(holidayId, entries) {
+  HOLIDAY_SETS.set(
+    holidayId,
+    entries.map((e) => ({ id: `${themeScope()}.${e.slug}`, slug: e.slug, name: e.name, featured: e.featured === true, hero: e.hero === true, heroFeatured: e.heroFeatured === true, tint: e.tint ?? null, screen: e.screen ?? null, jingle: e.jingle ?? null })),
+  );
+}
+
+/** Without Dicer: the released holiday sets that have a look for Dice So Nice (`dsn`), and no others. */
+async function loadNative() {
+  const [holidays, roster] = await Promise.all([fetchJson(HOLIDAY_PACK), fetchJson(ROSTER)]);
+  const released = new Set(roster.released ?? []);
+  for (const e of await fetchJson(FREE_PACK)) {
+    if (!e.dsn || !registerNativeSet(e)) continue;
+    noteInfo(e);
+    list(`${themeScope()}.${e.slug}`, e);
+  }
+  for (const holidayId of HOLIDAY_BY_ID.keys()) {
+    const entries = holidays.filter((e) => e.holiday === holidayId && (released.has(holidayId) || e.early) && e.dsn && registerNativeSet(e));
+    if (!entries.length) continue;
+    for (const e of entries) {
+      noteInfo(e);
+      list(`${themeScope()}.${e.slug}`, e);
+    }
+    listHoliday(holidayId, entries);
+  }
+  console.log(`${PACKAGE_ID} | Dicer is not active: ${REGISTERED.size} sets for Dice So Nice`);
+}
+
 /** Loads any pending holiday whose sets a changed document now uses (another player picks one mid-game). */
 function loadUsed(changes) {
   const text = JSON.stringify(changes?.flags?.dicer ?? null);
@@ -366,7 +427,23 @@ function loadUsed(changes) {
   }
 }
 
+/** Makes sure the holiday of a set is registered with Dicer. */
+export function loadSet(themeId) {
+  for (const [holidayId, sets] of HOLIDAY_SETS) if (sets.some((s) => s.id === themeId)) loadHoliday(holidayId);
+}
+
 export function init() {
+  if (!dicerActive()) {
+    Hooks.once("diceSoNiceReady", async () => {
+      try {
+        await loadNative();
+        Hooks.callAll("dicey.themesLoaded");
+      } catch (err) {
+        console.error(`${PACKAGE_ID} | failed to load the sets for Dice So Nice`, err);
+      }
+    });
+    return;
+  }
   Hooks.on("updateUser", (_doc, changes) => loadUsed(changes));
   Hooks.on("updateActor", (_doc, changes) => loadUsed(changes));
   Hooks.once("dicer.ready", async (api) => {

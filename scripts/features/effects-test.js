@@ -1,4 +1,4 @@
-import { DATA_ID, PACKAGE_ID } from "../constants.js";
+import { DATA_ID, dicerActive, PACKAGE_ID } from "../constants.js";
 import { HOLIDAYS } from "../holiday-calendar.js";
 import { effective } from "../settings.js";
 import { SCREEN_FX, clearScreenFx, playScreenFx, screenFxShowing, setMenorahNight } from "../screen-fx.js";
@@ -6,7 +6,6 @@ import { HOLIDAY_SETS, REGISTERED, isLoaded, loadHoliday } from "./themes.js";
 import { TYPE_SETS } from "./damage-map.js";
 import { JINGLE_POOL, playJingle } from "../jingles.js";
 import { heroLookFor, heroSets } from "./hero-die.js";
-import { flagOnly } from "./holiday-dice.js";
 import { HATS, forceHat, forcedHat, hatInSeason, petHatsSupported } from "./pet-hats.js";
 
 /**
@@ -34,17 +33,15 @@ const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
 const holidayLabel = (h) => t(HOLIDAYS.find((x) => x.id === h)?.label ?? h);
 const holidayIcon = (h) => HOLIDAYS.find((x) => x.id === h)?.icon ?? "fa-solid fa-dice-d20";
 
-/** This user's default as Dicer keeps it: the user flag and, for Dicer 1, the setting (see holiday-dice.js). */
+/** This user's default as Dicer keeps it: the user flag (see holiday-dice.js). */
 const snapshot = () => ({
   global: foundry.utils.deepClone(game.user.flags?.dicer?.appearance?.global ?? null),
-  theme: game.settings.get("dicer", "theme"),
 });
 
-async function setDefault({ global, theme }) {
+async function setDefault({ global }) {
   await game.user.update({ "flags.dicer.appearance.-=global": null });
   if (global) await game.user.update({ "flags.dicer.appearance.global": global });
-  if (!flagOnly()) return game.settings.set("dicer", "theme", theme ?? "default");
-  // Dicer 2 turns the flag into a Dice So Nice look a moment later: wait for it, so the next roll wears it
+  // Dicer turns the flag into a Dice So Nice look a moment later: wait for it, so the next roll wears it
   const wanted = global?.theme ?? "default";
   const api = game.modules.get("dicer").api;
   for (let i = 0; i < 30 && api.getUserDefault() !== wanted; i++) await new Promise((r) => setTimeout(r, 100));
@@ -110,7 +107,6 @@ async function testRoll(themeId, value, { everyone = false } = {}) {
   try {
     await setDefault({
       global: { theme: themeId, appearance: null, colorset: null, look: null, system: null, chosen: true },
-      theme: themeId,
     });
     const roll = await new Roll("1d20").evaluate();
     roll.dice[0].results[0].result = value;
@@ -477,6 +473,7 @@ class EffectsTest extends ApplicationV2 {
 
 export function open() {
   if (!game.user.isGM) return ui.notifications.warn(t("DICEY.Test.GMOnly"));
+  if (!dicerActive()) return ui.notifications.warn(t("DICEY.Settings.NoDicer"));
   new EffectsTest().render({ force: true });
 }
 
@@ -486,5 +483,5 @@ export function init() {
 }
 
 export function ready() {
-  restoreLeftover();
+  if (dicerActive()) restoreLeftover();
 }

@@ -61,11 +61,14 @@
     </div>
   </div>
   <footer class="dicey-set-footer">
+    {{#if offer}}
+    <p class="dicey-set-offer">{{localize "DICEY.DicerNote.Line"}} <a data-action="takeOffer">{{#if offer.ready}}{{localize "DICEY.DicerNote.Enable"}}{{else}}{{localize "DICEY.DicerNote.Get"}}{{/if}}</a></p>
+    {{/if}}
     <div class="dicey-set-links">
       <button type="button" class="dicey-set-link" data-action="openOutpost" data-tooltip="DICEY.Settings.OpenOutpostHint"><img src="{{outpostIcon}}" alt=""> {{localize "DICEY.Settings.OpenOutpost"}}</button>
-      <button type="button" class="dicey-set-link" data-action="openThemes" data-tooltip="DICEY.Settings.OpenThemesHint"><i class="fa-solid fa-dice-d20"></i> {{localize "DICEY.Settings.OpenThemes"}}</button>
+      {{#if hasDicer}}<button type="button" class="dicey-set-link" data-action="openThemes" data-tooltip="DICEY.Settings.OpenThemesHint"><i class="fa-solid fa-dice-d20"></i> {{localize "DICEY.Settings.OpenThemes"}}</button>{{/if}}
       {{#if hasDiceSettings}}<button type="button" class="dicey-set-link" data-action="openDiceSettings" data-tooltip="DICEY.Settings.OpenDiceSettingsHint"><i class="fa-solid fa-dice"></i> {{localize "DICEY.Settings.OpenDiceSettings"}}</button>{{/if}}
-      {{#if isGM}}<button type="button" class="dicey-set-link" data-action="openTest" data-tooltip="DICEY.Settings.OpenTestHint"><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "DICEY.Settings.OpenTest"}}</button>{{/if}}
+      {{#if hasTest}}<button type="button" class="dicey-set-link" data-action="openTest" data-tooltip="DICEY.Settings.OpenTestHint"><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "DICEY.Settings.OpenTest"}}</button>{{/if}}
     </div>
     <div class="dicey-set-actions">
       <button type="button" class="dicey-set-reset-all" data-action="resetAll" data-tooltip="DICEY.Settings.ResetAllHint"><i class="fa-solid fa-arrow-rotate-left"></i> {{localize "DICEY.Settings.ResetAll"}}</button>

@@ -74,7 +74,7 @@
   color: rgba(255, 255, 255, 0.75);
 }
 
-.dicer-theme-browser .dicer-segmented button.dicey-tab .dicey-tab-icon {
+.dicer-theme-browser .dicer-segmented button.dicey-tab .dicer-tab-icon {
   width: 18px;
   height: 18px;
   border: none;
@@ -427,6 +427,14 @@
   padding: 8px 12px;
   border-top: 1px solid var(--dicey-line);
 }
+/* What Dicer would add, for a GM without it: its own quiet line above the buttons. */
+.dicey-set-offer {
+  flex: 0 0 100%;
+  margin: 0;
+  font-size: var(--font-size-12, 12px);
+  color: var(--color-text-secondary);
+}
+.dicey-set-offer a { color: var(--dicey-ink, inherit); text-decoration: underline; }
 /* Links to other windows and pages at the left, Reset and Save at the right; each group wraps whole. */
 .dicey-set-links,
 .dicey-set-actions {
@@ -597,6 +605,8 @@ i.dicey-glyph {
 .dicey-welcome-hero p { margin: 0; color: #d9c8f2; font-size: 0.9rem; }
 .dicey-welcome-season { margin: 12px 18px 4px; color: var(--dicey-ink); font-size: 0.9rem; }
 .dicey-welcome-season i { margin-right: 4px; color: var(--dicey-brand-hover); }
+.dicey-welcome-link { margin: 6px 18px; font-size: 0.9rem; }
+.dicey-welcome-link a { color: #d9c8f2; text-decoration: underline; }
 .dicey-welcome-rows { display: flex; flex-direction: column; gap: 2px; padding: 6px 12px; }
 .dicey-welcome-row {
   display: flex;
@@ -760,4 +770,13 @@ i.dicey-glyph {
 .dicey-set-row.is-off,
 .dicey-set-row.is-unused {
   opacity: 0.45;
+}
+
+/* The background of a set, on hover of its card in Dicer's theme browser. */
+#tooltip.dicey-about {
+  max-width: 320px;
+  padding: 8px 12px;
+  border: 1px solid #7000d6;
+  text-align: left;
+  line-height: 1.4;
 }

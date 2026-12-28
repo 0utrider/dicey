@@ -1,4 +1,5 @@
-import { PACKAGE_ID } from "./constants.js";
+import { dicerActive, PACKAGE_ID } from "./constants.js";
+import { dicerOffer, takeOffer } from "./dicer-offer.js";
 import { declaration } from "./settings-declaration.js";
 import { clearOwn, defaultOf, effective, hasOwnValue, isLocked, modesFor, policyOf, setOwn, setPolicy } from "./settings.js";
 
@@ -16,7 +17,7 @@ const same = (a, b) => norm(a) === norm(b);
 const norm = (v) => (Array.isArray(v) ? [...v].sort().join("\u0001") : String(v ?? "").toLowerCase());
 
 /** A section's fields this user may see (`gmOnly` ones are for the GM). */
-const fieldsIn = (section) => section.groups.flatMap((g) => g.fields).filter((f) => !f.gmOnly || game.user.isGM);
+const fieldsIn = (section) => section.groups.flatMap((g) => g.fields).filter((f) => (!f.gmOnly || game.user.isGM) && (!f.needsDicer || dicerActive()));
 const fieldsOf = () => declaration.sections.flatMap(fieldsIn);
 const optionsOf = (f) => (f.optionsFn ? f.optionsFn() : f.options) ?? [];
 
@@ -40,6 +41,7 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
       reset: DiceySettings.#onReset,
       resetAll: DiceySettings.#onResetAll,
       openThemes: DiceySettings.#onOpenThemes,
+      takeOffer: () => takeOffer(dicerOffer()),
       openDiceSettings: DiceySettings.#onOpenDiceSettings,
       openTest: DiceySettings.#onOpenTest,
       openOutpost: DiceySettings.#onOpenOutpost,
@@ -96,6 +98,9 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
       isGM,
       query: this.#query,
       icon: `modules/${PACKAGE_ID}/assets/icons/dicey-64.webp`,
+      hasDicer: dicerActive(),
+      offer: dicerOffer(),
+      hasTest: isGM && dicerActive(),
       hasDiceSettings: !!diceSettingsMenu(),
       outpostIcon: `modules/${PACKAGE_ID}/assets/icons/outpost-128.webp`,
       note: isGM ? t("DICEY.Settings.NoteGM") : t("DICEY.Settings.Note"),
@@ -266,7 +271,7 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Opens Dicer's Dice Themes window, the way its own settings menu does. */
   static #onOpenThemes() {
-    const menu = game.modules.get("dicer")?.active && game.settings.menus.get("dicer.themeBrowser");
+    const menu = dicerActive() && game.settings.menus.get("dicer.themeBrowser");
     if (menu) new menu.type().render({ force: true });
     else ui.notifications.warn(game.i18n.localize("DICEY.Settings.NoDicer"));
   }

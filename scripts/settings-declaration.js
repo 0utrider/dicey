@@ -4,7 +4,7 @@
  * `policy` is `true` (free, default or forced) or a list of the modes the GM may pick. Plain data: the window (settings-app.js) draws it, and Outpost can host it as is. Labels and
  * hints are i18n keys; defaults and scope come from the registration (settings.js), not from here.
  */
-import { DATA_ID } from "./constants.js";
+import { DATA_ID, dicerActive } from "./constants.js";
 import { HOLIDAYS, standing } from "./holiday-calendar.js";
 
 const L = (key) => `DICEY.Settings.${key}`;
@@ -24,6 +24,9 @@ export const heroSource = {
   /** `{ usable, note, link?, openSettings? }` for the Hero Points module. */
   status: () => ({ usable: false, note: "" }),
 };
+
+/** Greys a tab out, with a line saying why, while Dicer is off. */
+const needsDicer = () => (dicerActive() ? null : { usable: false, note: game.i18n.localize(L("NeedsDicer")) });
 
 export const declaration = {
   schema: 1,
@@ -68,6 +71,7 @@ export const declaration = {
       id: "damage",
       label: L("Tab.damage"),
       icon: "fa-solid fa-burst",
+      status: needsDicer,
       groups: [{ fields: [field("damageSets", "switch", { policy: false, gmOnly: true })] }],
     },
     {
@@ -77,7 +81,7 @@ export const declaration = {
       icon: "fa-solid fa-wand-magic-sparkles",
       groups: [
         {
-          fields: ["screenFx", "fxSound", "jingles", "quietPets", "ledDice"].map((key) => field(key, "switch", { policy: ["free", "default"] })),
+          fields: ["screenFx", "fxSound", "jingles", "quietPets", "ledDice"].map((key) => field(key, "switch", { policy: ["free", "default"], needsDicer: ["quietPets", "ledDice"].includes(key) })),
         },
       ],
     },
@@ -85,6 +89,7 @@ export const declaration = {
       id: "browser",
       label: L("Tab.browser"),
       icon: "fa-solid fa-table-cells-large",
+      status: needsDicer,
       groups: [{ fields: [field("holidaysInAll", "switch"), field("inSeasonFirst", "switch")] }],
     },
   ],

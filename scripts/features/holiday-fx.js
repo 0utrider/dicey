@@ -1,6 +1,7 @@
-import { DATA_ID, PACKAGE_ID, themeScope } from "../constants.js";
+import { DATA_ID, dicerActive, PACKAGE_ID, themeScope } from "../constants.js";
 import { effective } from "../settings.js";
 import { SET_INFO, dicerQuietsPets } from "./themes.js";
+import { nativeSetOf } from "./native-sets.js";
 import { SCREEN_FX, playScreenFx } from "../screen-fx.js";
 import { playJingle } from "../jingles.js";
 
@@ -16,6 +17,7 @@ export const id = "holidayFx";
 
 /** The theme a message's dice used: the speaker actor's choice, the roller's default, the world's. */
 function themeOf(message) {
+  if (!dicerActive()) return nativeSetOf(message.author);
   const api = game.modules.get("dicer")?.api;
   try {
     const actor = ChatMessage.getSpeakerActor(message.speaker);
@@ -122,7 +124,7 @@ const petSounds = (on) => game.settings.set("dicer", "petSounds", on).catch(() =
 
 function onRollStart(messageId) {
   const message = game.messages.get(messageId);
-  if (!message?.rolls?.length || effective("quietPets") === false) return;
+  if (!dicerActive() || !message?.rolls?.length || effective("quietPets") === false) return;
   const set = SET_INFO.get(themeOf(message));
   if (!set?.sounds) return;
   // Dicer 1.4.14+ quiets the pets from the theme, but cheers were still heard under a jingle, so a

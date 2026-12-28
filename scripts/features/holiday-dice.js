@@ -1,7 +1,8 @@
-import { DATA_ID, onDicer2, PACKAGE_ID } from "../constants.js";
+import { DATA_ID, dicerActive, PACKAGE_ID } from "../constants.js";
 import { HOLIDAYS, standing } from "../holiday-calendar.js";
 import { effective, onSettingsChange } from "../settings.js";
-import { REGISTERED } from "./themes.js";
+import { loadSet, REGISTERED } from "./themes.js";
+import { settleDicer, settleNative } from "./native-sets.js";
 import { today } from "./holidays.js";
 
 /**
@@ -11,10 +12,12 @@ import { today } from "./holidays.js";
  * Featured: the featured set of the holiday that started most recently, so a new holiday takes over
  * from one still running. Random: a holiday in season at random, then one of its sets, picked again on every load.
  *
- * Dicer 1 keeps a user's default in its setting `theme` and in the user flag `dicer.appearance.global`;
- * both are written the way its own "Use as my default" writes them. Dicer 2 follows the flag alone, and
- * only the flag is written there: `theme` is a user setting, Foundry tells every client when one changes,
- * and Dicer 2.0.0 then puts that theme on each client's own user, so one player's pick would reach all.
+ * Dicer keeps a user's default in the user flag `dicer.appearance.global`, and only that flag is written.
+ * Its setting `theme` must be left alone: Foundry tells every client when a user setting changes, and
+ * Dicer 2.0.0 then puts that theme on each client's own user, so one player's pick would reach all.
+ *
+ * Without Dicer the set goes on as a Dice So Nice look instead (native-sets.js), and this file's record of
+ * what Dicer had is left as it is for when Dicer comes back.
  */
 
 export const id = "holidayDice";
@@ -22,9 +25,7 @@ export const id = "holidayDice";
 const lookFor = (themeId) => ({ theme: themeId, appearance: null, colorset: null, look: null, system: null, chosen: true });
 const CLEARED = { theme: "default", appearance: null, colorset: null, look: null, system: null, chosen: null };
 
-export const flagOnly = onDicer2;
-const dicerTheme = () =>
-  flagOnly() ? game.user.flags?.dicer?.appearance?.global?.theme ?? "default" : game.settings.get("dicer", "theme");
+const dicerTheme = () => game.user.flags?.dicer?.appearance?.global?.theme ?? "default";
 const record = () => game.settings.get(DATA_ID, "holidayRestore") ?? {};
 const setRecord = (r) => game.settings.set(DATA_ID, "holidayRestore", r);
 
@@ -43,7 +44,7 @@ function dicerLocked() {
  */
 export function liveHolidays(date = today(), { hero = false } = {}) {
   const skip = new Set(effective("holidaySkip") ?? []);
-  const sets = [...REGISTERED].filter(([, t]) => t.holiday && !!t.hero === hero);
+  const sets = [...REGISTERED].filter(([, t]) => t.holiday && !t.early && !!t.hero === hero);
   return HOLIDAYS.filter((h) => !skip.has(h.id))
     .map((h) => ({ holiday: h, s: standing(h, date) }))
     .filter(({ s }) => s?.inSeason)
@@ -76,7 +77,6 @@ export function choose(live, mode, current, rng = Math.random) {
 
 async function setDefault(themeId, global) {
   await game.user.setFlag("dicer", "appearance", { global: global ?? (themeId === "default" ? CLEARED : lookFor(themeId)) });
-  if (!flagOnly()) await game.settings.set("dicer", "theme", themeId);
 }
 
 let running = null;
@@ -89,7 +89,13 @@ export function apply() {
 }
 
 async function applyNow() {
-  if (!game.ready || !REGISTERED.size || dicerLocked()) return;
+  if (!game.ready || !REGISTERED.size) return;
+  if (!dicerActive()) {
+    const live = effective("holidayDice") ? liveHolidays() : [];
+    return settleNative(REGISTERED, (worn) => choose(live, effective("holidayPick"), worn), record());
+  }
+  await settleDicer(loadSet);
+  if (dicerLocked()) return;
   const rec = record();
   const current = dicerTheme();
   const live = effective("holidayDice") ? liveHolidays() : [];

@@ -1,42 +1,39 @@
-import { PACKAGE_ID, themeScope } from "../constants.js";
-import { HOLIDAYS, HOLIDAY_BY_ID, standing } from "../holiday-calendar.js";
+import { dicerActive, PACKAGE_ID, themeScope } from "../constants.js";
+import { HOLIDAYS, HOLIDAY_BY_ID, setToday, standing, today } from "../holiday-calendar.js";
+import { DRAGON_FAMILIES } from "../dragons.js";
 import { effective, onSettingsChange } from "../settings.js";
-import { REGISTERED, HOLIDAY_SETS, COMING_SOON, isLoaded, loadHoliday } from "./themes.js";
+import { COMING_SOON, HOLIDAY_SETS, REGISTERED, isLoaded, loadHoliday } from "./themes.js";
 import { DiceySettings } from "../settings-app.js";
 
 /**
  * Dicey in Dicer's theme browser.
  *
- * - Two tabs after Dicer's own: "Dicey" (our regular sets, with holiday sets in season first) and
- *   "Holidays" (every holiday set, in season first, then in the order they come up).
+ * - Three tabs after Dicer's own: "Dicey" (our regular sets, with holiday sets in season first), "Dragons"
+ *   (by family) and "Holidays" (the sets of holidays in season, then of the next one).
  * - All: holiday sets out of season are left out, and Dicey's in-season sets move up to just after
  *   the sets this user already uses (their default and any assigned to a slot). Both are settings.
  * - Every Dicey card gets the Outrider brand frame; holiday cards carry their holiday as the badge.
- * - Holidays far off are not registered with Dicer until needed: the Holidays tab shows one static
- *   card per holiday (the Dicey logo, no 3D thumbnail) that loads its sets when clicked. Holidays not
- *   released yet share a single static "Coming soon" card.
+ * - Every other holiday is one static card there (the Dicey logo, no 3D thumbnail). A click opens it: its
+ *   sets show under its name until the window closes. They are registered with Dicer only then, unless
+ *   someone uses one. Holidays not released yet share a single static "Coming soon" card.
  *
- * Dicer renders the browser from a context object, and Foundry hands that object to
- * `preRenderApplicationV2` before the template runs, so cards and tabs are changed there without
- * touching Dicer's code. Dicer's own filter stays on "all" while one of our tabs is open; this
- * module keeps its tab per browser window.
+ * The tabs, their order and sections, the badges and what All shows go through Dicer's own API
+ * (`registerBrowserTab` here, `badge` and `showInAll` in themes.js). What it has no call for is added
+ * around it, and only that goes missing should Dicer change its window: the order of All (a change to the
+ * context object in `preRenderApplicationV2`), the static cards, the brand frame, tooltips and buttons.
  */
 
 export const id = "holidays";
 
 const BROWSER_ID = "dicer-theme-browser";
-const TABS = { diceyAll: "Dicey", diceyHolidays: "Holidays" };
+let DICEY_TAB = null; // tab ids, set in init: the theme scope needs the module list
+let DRAGONS_TAB = null;
+let HOLIDAYS_TAB = null;
 
-/** A date to use instead of today, for checking the windows (see api.holidays.preview). */
-let previewDate = null;
-export const today = () => previewDate ?? new Date();
+export { today };
 
-const state = new WeakMap();
-function stateOf(app) {
-  let s = state.get(app);
-  if (!s) state.set(app, (s = { tab: null, dicerFilter: "all", pickFirst: false, later: [], soon: [] }));
-  return s;
-}
+const state = new WeakMap(); // browser window -> { tab, later, soon }: what the last context was made for
+const stateOf = (app) => state.get(app) ?? { tab: null, later: [], soon: [] };
 
 const label = (holiday) => game.i18n.localize(holiday.label);
 
@@ -50,11 +47,81 @@ function holidayOf(themeId, date) {
 
 /** In season first, then by the date the window opens, featured first within a holiday, then by name. */
 function bySeason(a, b) {
-  if (a.info.inSeason !== b.info.inSeason) return a.info.inSeason ? -1 : 1;
-  const t = (a.info.start?.getTime() ?? Infinity) - (b.info.start?.getTime() ?? Infinity);
+  const [x, y] = [holidayOf(a.id, today()), holidayOf(b.id, today())];
+  if (x.inSeason !== y.inSeason) return x.inSeason ? -1 : 1;
+  const t = (x.start?.getTime() ?? Infinity) - (y.start?.getTime() ?? Infinity);
   if (t) return t;
-  const f = (REGISTERED.get(b.card.id)?.featured ? 1 : 0) - (REGISTERED.get(a.card.id)?.featured ? 1 : 0);
-  return f || a.card.name.localeCompare(b.card.name);
+  const f = (REGISTERED.get(b.id)?.featured ? 1 : 0) - (REGISTERED.get(a.id)?.featured ? 1 : 0);
+  return f || a.name.localeCompare(b.name, game.i18n.lang);
+}
+
+/** The holiday that comes up next, of those with sets to show. */
+function nextHoliday() {
+  const waiting = [...HOLIDAY_SETS.keys()]
+    .map((holidayId) => ({ holidayId, s: standing(HOLIDAY_BY_ID.get(holidayId), today()) }))
+    .filter(({ s }) => s && !s.inSeason);
+  return waiting.sort((a, b) => a.s.start - b.s.start)[0]?.holidayId ?? null;
+}
+
+const opened = new Set(); // holidays whose card was clicked, until the window closes
+
+/** True for a holiday shown as one card in the Holidays tab. */
+const bundled = (holidayId) => !standing(HOLIDAY_BY_ID.get(holidayId), today())?.inSeason && holidayId !== nextHoliday() && !opened.has(holidayId);
+
+/** Registers the holidays whose sets the Holidays tab shows one by one. */
+function loadShown() {
+  for (const holidayId of HOLIDAY_SETS.keys()) if (!isLoaded(holidayId) && !bundled(holidayId)) loadHoliday(holidayId);
+}
+
+const inSeason = (theme) => !!holidayOf(theme.id, today())?.inSeason;
+const isDamage = (theme) => REGISTERED.get(theme.id)?.group === "damage";
+const isDragon = (theme) => REGISTERED.get(theme.id)?.group === "dragon";
+/** The GM's or this user's own copy of one of our sets: Dicer remembers the module a copy came from. */
+const isCopy = (theme) => theme.source !== "addon" && theme.forModule === themeScope();
+
+/** Section names, by i18n key, with their icons. */
+const SECTIONS = {
+  "DICEY.Holidays.InSeason": "fa-solid fa-star",
+  "DICEY.Holidays.ComingUp": "fa-solid fa-calendar-days",
+  "DICEY.Holidays.AllYear": "fa-solid fa-bomb",
+  "DICEY.Holidays.DamageTypes": "fa-solid fa-fire-flame-curved",
+  "DICEY.Dragons.chromatic": "fa-solid fa-palette",
+  "DICEY.Dragons.metallic": "fa-solid fa-coins",
+  "DICEY.Dragons.crystal": "fa-solid fa-gem",
+};
+
+function registerTabs(api) {
+  // Dicey: in season first, then the all-year sets, then the damage type sets in their own section.
+  const rank = (theme) => (inSeason(theme) ? 0 : isDamage(theme) ? 2 : 1);
+  api.registerBrowserTab(themeScope(), {
+    id: DICEY_TAB,
+    label: "DICEY.Tabs.Dicey",
+    icon: `modules/${PACKAGE_ID}/assets/icons/dicey-mark-64.webp`,
+    filter: (theme) => (REGISTERED.has(theme.id) ? (!REGISTERED.get(theme.id).holiday && !isDragon(theme)) || inSeason(theme) : isCopy(theme)),
+    sort: (a, b) => rank(a) - rank(b) || (rank(a) === 0 ? bySeason(a, b) : a.name.localeCompare(b.name, game.i18n.lang)),
+    sections: (theme) => game.i18n.localize(["DICEY.Holidays.InSeason", "DICEY.Holidays.AllYear", "DICEY.Holidays.DamageTypes"][rank(theme)]),
+  });
+  const kin = (theme) => DRAGON_FAMILIES.indexOf(REGISTERED.get(theme.id).family);
+  api.registerBrowserTab(themeScope(), {
+    id: DRAGONS_TAB,
+    label: "DICEY.Tabs.Dragons",
+    icon: "fa-solid fa-dragon",
+    filter: isDragon,
+    sort: (a, b) => kin(a) - kin(b) || a.name.localeCompare(b.name, game.i18n.lang),
+    sections: (theme) => game.i18n.localize(`DICEY.Dragons.${REGISTERED.get(theme.id).family}`),
+  });
+  api.registerBrowserTab(themeScope(), {
+    id: HOLIDAYS_TAB,
+    label: "DICEY.Tabs.Holidays",
+    icon: "fa-solid fa-gift",
+    filter: (theme) => !!REGISTERED.get(theme.id)?.holiday && !bundled(REGISTERED.get(theme.id).holiday),
+    sort: bySeason,
+    sections: (theme) => {
+      const { holiday } = REGISTERED.get(theme.id);
+      if (inSeason(theme)) return game.i18n.localize("DICEY.Holidays.InSeason");
+      return holiday === nextHoliday() ? game.i18n.localize("DICEY.Holidays.ComingUp") : label(HOLIDAY_BY_ID.get(holiday));
+    },
+  });
 }
 
 /** Close to Dicer's search: every word of the query appears in the name or the holiday. */
@@ -64,99 +131,44 @@ function matchesQuery(text, query) {
   return words.every((w) => hay.includes(w));
 }
 
-/** Ids of the GM's and this user's own copies of our sets (Dicer remembers the module a copy came from). */
-function copyIds() {
-  try {
-    return new Set((game.modules.get("dicer")?.api?.listThemesFor?.(themeScope()) ?? []).map((t) => t.id));
-  } catch {
-    return new Set();
-  }
-}
-
 /** Cards this user already uses: their default and anything assigned to a slot. */
 const inUse = (card) => card.isDefault || card.slotCount > 0;
 
 function prepare(app, context) {
   if (app.id !== BROWSER_ID || !Array.isArray(context?.cards) || !Array.isArray(context.filters)) return;
   if (!REGISTERED.size) return;
-  const st = stateOf(app);
-  st.dicerFilter = context.filter;
-  if (context.filter !== "all") st.tab = null;
+  const st = { tab: context.filter, later: [], soon: [] };
+  state.set(app, st);
 
-  const date = today();
-  const hideOffSeason = effective("holidaysInAll") !== false;
-  // Names carry no "Dicey:" prefix; the tag says whose set it is: the holiday, or the module.
-  const copies = copyIds();
-  const decorate = (card) => {
-    const info = holidayOf(card.id, date);
-    if (REGISTERED.has(card.id) || copies.has(card.id)) {
-      card.sourceLabel = info ? label(info.holiday) : game.i18n.localize("DICEY.Tag.Card");
-      card.showBadge = true;
-    }
-    return { card, info };
-  };
-  const all = context.cards.map(decorate);
+  // a copy says whose set it came from
+  const copies = new Set((game.modules.get("dicer").api?.listThemesFor?.(themeScope()) ?? []).map((t) => t.id));
+  for (const card of context.cards) if (copies.has(card.id)) card.sourceLabel = game.i18n.localize("DICEY.Tag.Short");
 
-  // Counts follow the search, as Dicer's do.
-  let diceyCount = 0;
-  let holidayCount = 0;
-  let offSeason = 0;
-  for (const [themeId, { name }] of REGISTERED) {
-    const info = holidayOf(themeId, date);
-    if (!matchesQuery(`${name} ${info ? label(info.holiday) : ""}`, context.query)) continue;
-    if (info) holidayCount++;
-    if (info && !info.inSeason) offSeason++;
-    else diceyCount++;
+  if (context.filter === "all" && effective("inSeasonFirst") !== false) {
+    const pinned = context.cards.filter(inUse);
+    const season = context.cards.filter((c) => !inUse(c) && inSeason(c)).sort(bySeason);
+    context.cards = [...pinned, ...season, ...context.cards.filter((c) => !pinned.includes(c) && !season.includes(c))];
   }
-  diceyCount += all.filter((c) => copies.has(c.card.id)).length;
-  // Holidays not loaded yet: one placeholder each, counted by their sets.
+
+  // Holidays further off: one card each, counted by their sets.
   const later = [];
   for (const [holidayId, sets] of HOLIDAY_SETS) {
-    if (isLoaded(holidayId)) continue;
+    if (!bundled(holidayId)) continue;
     const holiday = HOLIDAY_BY_ID.get(holidayId);
-    const names = `${label(holiday)} ${sets.map((x) => x.name).join(" ")}`;
-    if (!matchesQuery(names, context.query)) continue;
-    holidayCount += sets.length;
-    later.push({ holiday, sets: sets.length, start: standing(holiday, date)?.start ?? null });
+    if (!matchesQuery(`${label(holiday)} ${sets.map((x) => x.name).join(" ")}`, context.query)) continue;
+    later.push({ holiday, sets: sets.length, start: standing(holiday, today())?.start ?? null });
   }
   later.sort((a, b) => (a.start?.getTime() ?? Infinity) - (b.start?.getTime() ?? Infinity));
-  const soonText = `${game.i18n.localize("DICEY.Holidays.SoonName")} ${COMING_SOON.map((h) => label(HOLIDAY_BY_ID.get(h))).join(" ")}`;
-  st.later = st.tab === "diceyHolidays" ? later : [];
-  st.soon = st.tab === "diceyHolidays" && COMING_SOON.length && matchesQuery(soonText, context.query) ? COMING_SOON : [];
+  const tab = context.filters.find((f) => f.id === HOLIDAYS_TAB);
+  if (tab) tab.count += later.reduce((n, l) => n + l.sets, 0);
+  if (context.filter !== HOLIDAYS_TAB) return;
 
-  if (st.tab === "diceyHolidays") {
-    context.cards = all.filter((c) => c.info).sort(bySeason).map((c) => c.card);
-  } else if (st.tab === "diceyAll") {
-    // In season first, then the all-year sets, then the damage type sets in their own section at the end.
-    const ours = all.filter((c) => (REGISTERED.has(c.card.id) || copies.has(c.card.id)) && (!c.info || c.info.inSeason));
-    const isDamage = (c) => REGISTERED.get(c.card.id)?.group === "damage";
-    const byName = (a, b) => a.card.name.localeCompare(b.card.name, game.i18n.lang);
-    context.cards = [
-      ...ours.filter((c) => c.info).sort(bySeason),
-      ...ours.filter((c) => !c.info && !isDamage(c)).sort(byName),
-      ...ours.filter((c) => !c.info && isDamage(c)).sort(byName),
-    ].map((c) => c.card);
-  } else if (context.filter === "all") {
-    let cards = hideOffSeason ? all.filter((c) => !c.info || c.info.inSeason) : all;
-    if (effective("inSeasonFirst") !== false) {
-      const pinned = cards.filter((c) => inUse(c.card));
-      const season = cards.filter((c) => !inUse(c.card) && c.info?.inSeason).sort(bySeason);
-      const rest = cards.filter((c) => !pinned.includes(c) && !season.includes(c));
-      cards = [...pinned, ...season, ...rest];
-    }
-    context.cards = cards.map((c) => c.card);
-  }
-  context.hasCards = context.cards.length > 0 || st.later.length > 0 || st.soon.length > 0;
-  context.noMatch = !context.hasCards && String(context.query ?? "").trim() !== "";
-
-  for (const f of context.filters) {
-    if (f.id === "all" && hideOffSeason) f.count = Math.max(0, f.count - offSeason);
-    if (st.tab) f.active = false;
-  }
-  context.filters.push(
-    { id: "diceyAll", label: game.i18n.localize("DICEY.Tabs.Dicey"), active: st.tab === "diceyAll", count: diceyCount },
-    { id: "diceyHolidays", label: game.i18n.localize("DICEY.Tabs.Holidays"), active: st.tab === "diceyHolidays", count: holidayCount },
-  );
+  // one with a set to pick already has a card or a section of its own
+  const soon = COMING_SOON.filter((h) => !HOLIDAY_SETS.has(h));
+  const soonText = `${game.i18n.localize("DICEY.Holidays.SoonName")} ${soon.map((h) => label(HOLIDAY_BY_ID.get(h))).join(" ")}`;
+  st.later = later;
+  st.soon = soon.length && matchesQuery(soonText, context.query) ? soon : [];
+  if (later.length || st.soon.length) Object.assign(context, { hasCards: true, noMatch: false });
 }
 
 const fmtDate = (date) => date?.toLocaleDateString(game.i18n.lang, { month: "short", day: "numeric" }) ?? "";
@@ -166,6 +178,16 @@ function seasonHint(info) {
   return game.i18n.format("DICEY.Holidays.Returns", { date: fmtDate(info.start) });
 }
 
+/** Hovering a card tells where the set comes from: `DICEY.About.<slug>`. The badge keeps its own tooltip. */
+function addAbout(card, themeId) {
+  const key = `DICEY.About.${REGISTERED.get(themeId).slug}`;
+  if (!game.i18n.has(key)) return;
+  card.removeAttribute("title");
+  card.dataset.tooltip = game.i18n.localize(key);
+  card.dataset.tooltipClass = "dicey-about";
+  card.dataset.tooltipDirection = "DOWN";
+}
+
 function decorateCard(el, themeId, date) {
   const info = holidayOf(themeId, date);
   el.classList.add("dicey-card");
@@ -173,7 +195,7 @@ function decorateCard(el, themeId, date) {
   if (!info) {
     // The preview panel is narrow: a short tag leaves room for the name.
     const tag = el.querySelector(".dicer-detail-head .dicer-badge");
-    if (tag) tag.textContent = game.i18n.localize("DICEY.Tag.Short");
+    if (tag) tag.textContent = game.i18n.localize(REGISTERED.get(themeId)?.group === "dragon" ? "DICEY.Tag.Dragon" : "DICEY.Tag.Short");
     return;
   }
   el.classList.add("dicey-holiday");
@@ -229,8 +251,8 @@ function placeholderCards(st) {
           holidayId: holiday.id,
           name: label(holiday),
           icon: holiday.icon,
-          badge: `${game.i18n.format("DICEY.Holidays.Sets", { count: sets })} · ${fmtDate(start)}`,
-          tooltip: game.i18n.format("DICEY.Holidays.LoadHint", { holiday: label(holiday) }),
+          badge: `${game.i18n.format(sets === 1 ? "DICEY.Holidays.Set" : "DICEY.Holidays.Sets", { count: sets })} · ${fmtDate(start)}`,
+          tooltip: game.i18n.localize("DICEY.Holidays.LoadHint"),
         }),
       );
     }
@@ -249,22 +271,6 @@ function placeholderCards(st) {
     );
   }
   return out;
-}
-
-function tabIcon(button, id) {
-  if (button.classList.contains("dicey-tab")) return;
-  button.classList.add("dicey-tab");
-  if (id === "diceyAll") {
-    const img = document.createElement("img");
-    img.className = "dicey-tab-icon";
-    img.src = `modules/${PACKAGE_ID}/assets/icons/dicey-mark-64.webp`;
-    img.alt = "";
-    button.prepend(img);
-  } else {
-    const icon = document.createElement("i");
-    icon.className = "fa-solid fa-gift";
-    button.prepend(icon);
-  }
 }
 
 /** An icon-only button for Dicey's settings, between Dicer's Dice tray and its settings cog. */
@@ -294,7 +300,7 @@ function openSettings() {
 
 function render(app, element) {
   if (app.id !== BROWSER_ID || !(element instanceof HTMLElement)) return;
-  const st = stateOf(app);
+  const { tab, ...st } = stateOf(app);
   if (!element.dataset.diceyBound) {
     element.dataset.diceyBound = "";
     element.addEventListener("click", (ev) => onClick(app, ev), true);
@@ -302,40 +308,25 @@ function render(app, element) {
 
   const date = today();
   for (const card of element.querySelectorAll(".dicer-theme-card[data-theme]")) {
-    if (REGISTERED.has(card.dataset.theme)) decorateCard(card, card.dataset.theme, date);
+    if (!REGISTERED.has(card.dataset.theme)) continue;
+    decorateCard(card, card.dataset.theme, date);
+    addAbout(card, card.dataset.theme);
   }
   const detail = element.querySelector(".dicer-theme-detail[data-theme]");
   if (detail && REGISTERED.has(detail.dataset.theme)) decorateCard(detail, detail.dataset.theme, date);
-  for (const id of Object.keys(TABS)) {
-    const button = element.querySelector(`.dicer-segmented [data-filter="${id}"]`);
-    if (button) tabIcon(button, id);
-  }
+  for (const id of [DICEY_TAB, DRAGONS_TAB, HOLIDAYS_TAB]) element.querySelector(`.dicer-segmented [data-filter="${id}"]`)?.classList.add("dicey-tab");
   addSettingsButton(element);
 
-  if (!st.tab) return;
+  if (![DICEY_TAB, DRAGONS_TAB, HOLIDAYS_TAB].includes(tab)) return;
   const grid = element.querySelector(".dicer-theme-grid");
   if (!grid) return;
-  const cards = [...grid.querySelectorAll(".dicer-theme-card")];
-  const firstIn = cards.find((c) => c.classList.contains("dicey-in-season"));
-  const firstOut = cards.find((c) => c.classList.contains("dicey-holiday") && !c.classList.contains("dicey-in-season"));
-  const plain = (c) => !c.classList.contains("dicey-holiday");
-  const firstPlain = cards.find((c) => plain(c) && !c.classList.contains("dicey-damage"));
-  const firstDamage = cards.find((c) => plain(c) && c.classList.contains("dicey-damage"));
-  if (firstIn) firstIn.before(sectionHeader(game.i18n.localize("DICEY.Holidays.InSeason"), "fa-solid fa-star"));
-  if (firstOut) firstOut.before(sectionHeader(game.i18n.localize("DICEY.Holidays.ComingUp"), "fa-solid fa-calendar-days"));
-  if (firstPlain) firstPlain.before(sectionHeader(game.i18n.localize("DICEY.Holidays.AllYear"), "fa-solid fa-bomb"));
-  if (firstDamage) firstDamage.before(sectionHeader(game.i18n.localize("DICEY.Holidays.DamageTypes"), "fa-solid fa-fire-flame-curved"));
-  if (st.tab === "diceyHolidays") {
-    grid.querySelector(".dicer-empty")?.remove();
-    const unreadable = grid.querySelector(".dicer-unreadable");
-    for (const node of placeholderCards(st)) grid.insertBefore(node, unreadable);
+  const icons = new Map([...HOLIDAYS.map((h) => [label(h), h.icon]), ...Object.entries(SECTIONS).map(([key, icon]) => [game.i18n.localize(key), icon])]);
+  for (const head of grid.querySelectorAll(".dicer-theme-section")) {
+    const icon = icons.get(head.textContent.trim());
+    if (icon) head.replaceWith(sectionHeader(head.textContent.trim(), icon));
   }
-
-  // Opening a tab with a set selected that is not in it: select its first card instead.
-  if (st.pickFirst) {
-    st.pickFirst = false;
-    if (!grid.querySelector(".dicer-theme-card.is-selected")) cards[0]?.click();
-  }
+  const cards = placeholderCards(st);
+  if (cards.length) grid.append(...cards);
 }
 
 function onClick(app, ev) {
@@ -345,50 +336,37 @@ function onClick(app, ev) {
     openSettings();
     return;
   }
-  // A holiday placeholder: register its sets with Dicer, then show them.
+  // A holiday card: register its sets with Dicer if they are not yet, then show them.
   const later = ev.target.closest?.(".dicey-later[data-dicey-holiday]");
   if (later) {
     ev.preventDefault();
     ev.stopPropagation();
     later.classList.add("is-loading");
+    opened.add(later.dataset.diceyHoliday);
     loadHoliday(later.dataset.diceyHoliday);
     app.render();
     return;
   }
-  if (ev.target.closest?.(".dicey-soon")) return;
-
-  const btn = ev.target.closest?.(".dicer-segmented button[data-filter]");
-  if (!btn || !ev.isTrusted) return;
-  const st = stateOf(app);
-  const filter = btn.dataset.filter;
-
-  if (filter in TABS) {
-    ev.preventDefault();
-    ev.stopPropagation();
-    if (st.tab === filter) return;
-    st.tab = filter;
-    st.pickFirst = true;
-    // Our tabs draw from Dicer's All list; switching Dicer to All renders, otherwise render here.
-    if (st.dicerFilter === "all") app.render();
-    else app.element.querySelector('.dicer-segmented button[data-filter="all"]')?.click();
-    return;
-  }
-
-  if (!st.tab) return;
-  st.tab = null;
-  // Dicer does not re-render when its own filter is already the one clicked.
-  if (filter === st.dicerFilter) app.render();
 }
 
 const rerender = () => foundry.applications.instances.get(BROWSER_ID)?.render();
 
 export function init() {
+  if (!dicerActive()) return void exposeCalendar();
+  DICEY_TAB = `${themeScope()}.tab-dicey`;
+  DRAGONS_TAB = `${themeScope()}.tab-dragons`;
+  HOLIDAYS_TAB = `${themeScope()}.tab-holidays`;
+  Hooks.once("dicer.ready", registerTabs);
   Hooks.on("preRenderApplicationV2", prepare);
   Hooks.on("renderApplicationV2", render);
+  Hooks.on("closeApplicationV2", (app) => app.id === BROWSER_ID && opened.clear());
+  Hooks.once("dicey.themesLoaded", loadShown);
   onSettingsChange(rerender);
   Hooks.on("dicey.themesChanged", rerender);
-  Hooks.on("dicer.moduleThemes", (moduleId) => moduleId === themeScope() && rerender());
+  exposeCalendar();
+}
 
+function exposeCalendar() {
   const api = game.modules.get(PACKAGE_ID).api;
   api.holidays = {
     calendar: HOLIDAYS,
@@ -404,8 +382,8 @@ export function init() {
     },
     /** Show the browser as on another day, e.g. preview("2026-12-20"); preview() goes back to today. */
     preview(isoDate) {
-      previewDate = isoDate ? new Date(`${isoDate}T00:00:00`) : null;
-      if (previewDate && Number.isNaN(previewDate.getTime())) previewDate = null;
+      setToday(isoDate ? new Date(`${isoDate}T00:00:00`) : null);
+      if (dicerActive()) loadShown();
       rerender();
       return today().toDateString();
     },

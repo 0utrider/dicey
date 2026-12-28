@@ -103,6 +103,8 @@ export function registerSettings() {
   game.settings.register(DATA_ID, "ownKeys", { scope: "client", config: false, type: Array, default: [] });
   // The world this client last saw the welcome popup in (features/welcome.js).
   game.settings.register(DATA_ID, "welcomed", { scope: "client", config: false, type: String, default: "" });
+  // Whether this browser has had the note about Dicer (features/dicer-note.js).
+  game.settings.register(DATA_ID, "dicerNoteSeen", { scope: "client", config: false, type: Boolean, default: false });
   game.settings.register(DATA_ID, "holidayRestore", { scope: "client", config: false, type: Object, default: {} });
 }
 

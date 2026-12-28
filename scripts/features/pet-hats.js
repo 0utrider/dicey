@@ -1,4 +1,4 @@
-import { PACKAGE_ID } from "../constants.js";
+import { dicerActive, PACKAGE_ID } from "../constants.js";
 import { HOLIDAY_BY_ID, standing } from "../holiday-calendar.js";
 import { effective, onSettingsChange } from "../settings.js";
 
@@ -83,7 +83,7 @@ export function forceHat(slug) {
 export function init() {
   Hooks.once("dicer.ready", () => {
     try {
-      register();
+      if (dicerActive()) register();
     } catch (err) {
       console.warn(`${PACKAGE_ID} | could not register the pet hats`, err);
     }

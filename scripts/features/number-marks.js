@@ -1,16 +1,17 @@
-import { PACKAGE_ID } from "../constants.js";
+import { DATA_ID, PACKAGE_ID } from "../constants.js";
 
 /**
  * The dot that tells a 6 from a 9. Dice So Nice draws it by itself on every 6 and 9, two spaces from the middle
  * of the digit whatever the font, so in most fonts it lands on the digit and looks like a blot.
  * A die without both numbers (d6, d8) gets no dot. On the others, where it would touch, the digit and its dot are
- * drawn as one text with a gap between them. Only for Dicer's and Dicey's own fonts.
+ * drawn as one text with a gap between them. Only for Dicer's and Dicey's own fonts, and our own materials in any font.
  */
 
 export const id = "numberMarks";
 
 const FIXED = Symbol("dicey number marks");
 const OURS = /^Dice[ry] /;
+const ours = (look) => OURS.test(look?.font ?? "") || String(look?.material ?? "").startsWith(`${DATA_ID}.`);
 const GAP = 0.06; // the least space between digit and dot, as a part of the font size
 // Dice So Nice adds its dot to a label that is exactly "6" or "9", and trims the spaces around a label
 const HIDDEN = "\u200B"; // no width, and not trimmed
@@ -40,7 +41,7 @@ function fix(factory) {
     let drawn = die;
     try {
       const marked = (label) => label === "6" || label === "9";
-      if (OURS.test(look?.font ?? "") && die.shape !== "d4" && die.labels?.some(marked)) {
+      if (ours(look) && die.shape !== "d4" && die.labels?.some(marked)) {
         const both = die.labels.includes("6") && die.labels.includes("9");
         const write = !both ? plain : dotTouches(look.font) ? spaced : null;
         if (write) drawn = Object.create(die, { labels: { value: die.labels.map((label) => (marked(label) ? write(label) : label)) } });

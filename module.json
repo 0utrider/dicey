@@ -1,8 +1,8 @@
 {
   "id": "dicey",
   "title": "Things Got Dicey",
-  "description": "An unofficial theme pack for Dicer: custom dice sets, textures, and roll effects.",
-  "version": "1.2.1",
+  "description": "Holiday and damage type dice sets for Dice So Nice, with screen effects and sounds. Even better with Dicer.",
+  "version": "2.0.0",
   "authors": [
     {
       "name": "David Outrider"
@@ -15,11 +15,24 @@
   "relationships": {
     "requires": [
       {
+        "id": "dice-so-nice",
+        "type": "module",
+        "compatibility": {
+          "minimum": "7.0.0"
+        }
+      }
+    ],
+    "recommends": [
+      {
         "id": "dicer",
         "type": "module",
         "compatibility": {
-          "minimum": "1.4.2"
+          "minimum": "2.0.1"
         }
+      },
+      {
+        "id": "outrider-rng",
+        "type": "module"
       }
     ]
   },

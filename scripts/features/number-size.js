@@ -1,7 +1,7 @@
-import { onDicer2, PACKAGE_ID } from "../constants.js";
+import { PACKAGE_ID } from "../constants.js";
 
 /**
- * Number sizes on Dicer 2. Dice So Nice 7.0.1 has two faults with the size a look asks for (`fontScale`):
+ * Number sizes on Dice So Nice 7, with or without Dicer 2. Dice So Nice 7.0.1 has two faults with the size a look asks for (`fontScale`):
  *   - it leaves it out for the dice a player wears, so every set draws its numbers at the full size, and
  *     wide fonts run into the next face;
  *   - a look put on a single roll writes its size into Dice So Nice's shared default, so every die drawn
@@ -54,7 +54,8 @@ function fix(factory) {
 }
 
 export function init() {
-  if (!onDicer2()) return;
+  const dsn = game.modules.get("dice-so-nice");
+  if (!dsn?.active || foundry.utils.isNewerVersion("7.0.0", dsn.version)) return;
   Hooks.on("diceSoNiceReady", (dice3d) => fix(dice3d?.DiceFactory));
   Hooks.once("ready", () => fix(game.dice3d?.DiceFactory));
 }

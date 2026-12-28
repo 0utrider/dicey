@@ -1,4 +1,4 @@
-import { PACKAGE_ID, themeScope } from "../constants.js";
+import { dicerActive, PACKAGE_ID, themeScope } from "../constants.js";
 import { HOLIDAYS, HOLIDAY_BY_ID } from "../holiday-calendar.js";
 import { effective } from "../settings.js";
 import { heroSource } from "../settings-declaration.js";
@@ -82,7 +82,7 @@ function status() {
   if (!mod) return no("Missing", { link: HERO_POINTS_URL });
   if (!mod.active) return no("Inactive");
   if (!foundry.utils.isNewerVersion(mod.version, "1.5.0")) return no("Old", { link: HERO_POINTS_URL });
-  if (!game.modules.get("dicer")?.active) return no("NoDicer");
+  if (!dicerActive()) return no("NoDicer");
   const note = heroPointsSetting("dicerThemes.enabled") === false ? "ThemesOff" : heroPointsSetting("dicerThemes.dicey") === false ? "GmOff" : "Ready";
   return { usable: true, note: L(note), openSettings: game.user.isGM };
 }

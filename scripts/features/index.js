@@ -16,8 +16,12 @@ import * as holidayDice from "./holiday-dice.js";
 import * as heroDie from "./hero-die.js";
 import * as holidayFx from "./holiday-fx.js";
 import * as welcome from "./welcome.js";
+import * as dicerNote from "./dicer-note.js";
 import * as content from "./content.js";
 import * as effectsTest from "./effects-test.js";
 import * as petHats from "./pet-hats.js";
+import * as nativeSets from "./native-sets.js";
+import * as dsnMaterials from "./dsn-materials.js";
+import * as diceShapes from "./dice-shapes.js";
 
-export const FEATURES = [settings, themes, damageMap, numberSize, numberMarks, holidays, holidayDice, heroDie, holidayFx, welcome, content, effectsTest, petHats];
+export const FEATURES = [settings, themes, damageMap, numberSize, numberMarks, holidays, holidayDice, heroDie, holidayFx, welcome, dicerNote, content, effectsTest, petHats, nativeSets, dsnMaterials, diceShapes];

@@ -264,3 +264,55 @@
   .dicey-hero-star, .dicey-hero-rays, .dicey-twinkle { animation: none; opacity: 1; }
   .dicey-burst { animation: none; opacity: 0.85; }
 }
+
+/* ---- Lunar New Year (scripts/lunar-fx.js) ---- */
+.dicey-rise {
+  opacity: 0;
+  animation: dicey-rise var(--dur, 5s) ease-out var(--delay, 0s) both;
+}
+@keyframes dicey-rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  8% { opacity: 1; }
+  100% { transform: translate(var(--drift), var(--rise)); opacity: 1; }
+}
+.dicey-lantern { animation: dicey-lantern var(--s, 1.6s) ease-in-out infinite alternate; }
+@keyframes dicey-lantern { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+.dicey-dragon, .dicey-silk, .dicey-flags { filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.4)); }
+.dicey-string { animation: dicey-string var(--s, 0.6s) ease-in-out infinite alternate; }
+@keyframes dicey-string { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+.dicey-cracker { animation: dicey-cracker 0.05s linear var(--sd, 0s) both; }
+@keyframes dicey-cracker { from { opacity: 1; } to { opacity: 0; } }
+.dicey-pop { opacity: 0; animation: dicey-pop 0.26s ease-out var(--sd, 0s) both; filter: drop-shadow(0 0 10px #ff9a20); }
+@keyframes dicey-pop {
+  0% { transform: scale(0.2); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: scale(1.15) rotate(25deg); opacity: 0; }
+}
+.dicey-scrap { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; animation: dicey-scrap 1.3s cubic-bezier(0.2, 0.5, 0.6, 1) var(--sd, 0s) both; }
+@keyframes dicey-scrap {
+  0% { transform: translate(0, 0); opacity: 0; }
+  5% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--turn)); opacity: 0; }
+}
+.dicey-nian { animation: dicey-nian 1.9s linear both; }
+@keyframes dicey-nian {
+  0% { transform: scale(0.7); opacity: 0; }
+  16% { transform: scale(1); opacity: 1; }
+  40% { transform: scale(1); }
+  46% { transform: translate(0, -22px) scale(1.08, 0.94); }
+  52% { transform: translate(0, 0) scale(1); }
+  60% { transform: translate(calc(var(--away) * -0.03), 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--away), -40px) scale(0.8); opacity: 1; }
+}
+.dicey-nian-eye { transform-box: fill-box; transform-origin: 50% 50%; animation: dicey-nian-eye 1.9s ease-out both; }
+@keyframes dicey-nian-eye {
+  0%, 12% { transform: scaleY(0.1); }
+  22%, 40% { transform: scaleY(0.62); }
+  46%, 100% { transform: scaleY(1.2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dicey-lantern, .dicey-string, .dicey-nian, .dicey-nian-eye { animation: none; }
+  .dicey-cracker { animation: none; }
+  .dicey-pop, .dicey-scrap { animation: none; opacity: 0; }
+}
