@@ -1,6 +1,7 @@
 import { PACKAGE_ID } from "./constants.js";
 import { effective } from "./settings.js";
 import { hanukkahNight } from "./holiday-calendar.js";
+import { LIQUIDS, playSplash } from "./splash-fx.js";
 
 /**
  * Dicey's own screen effects: light drawings (SVG and CSS, no images) laid over the board for a few
@@ -19,7 +20,9 @@ import { hanukkahNight } from "./holiday-calendar.js";
  *   splat-small  a little gravy beside each die that just landed, for ordinary rolls
  *   dreidel  a four-sided dreidel spins, wobbles and falls to show gimel (dreidel-win, gelt spills) or nun (dreidel-nun)
  *   fireworks  bursts over the upper screen; confetti  paper scraps drifting down
- *   splat-champagne  champagne thrown at the glass
+ *   splash-champagne  champagne spilled on the glass, thin and clear with fizz: bursts or a spray, at random
+ *   splash-champagne-toss  the cork flies, champagne shooting after it across the screen. Use a splash
+ *                   (splash-fx.js) for anything watery, a splat for anything thick
  *   hero-star, hero-star-ruby    a Christmas Hero Die lands: a great star with turning rays and twinkles
  *   hero-fireworks, -silver      a New Year Hero Die lands: a ring of bursts round a great star
  *
@@ -654,17 +657,124 @@ function splat(svg, w, h, colour = "#6b3a1a", shine = "rgba(255,220,170,.35)") {
   spots.forEach(([x, y, k], i) => blob(svg, x, y, k, colour, shine, i * 0.12));
 }
 
+/** Dice So Nice's dice of the last throw to land, `{ x, y, px }` each, and when they landed. */
+let landed = { at: 0, dice: [] };
+
+/** How wide a landed die is on screen: twice the way to a point one radius beside its middle. */
+function diePixels(mesh, centre) {
+  const radius = mesh.geometry?.boundingSphere?.radius;
+  if (!radius) return 48; // a model die: its size sits further down, so take the usual one
+  const probe = mesh.clone(false);
+  probe.position.x += radius * mesh.scale.x;
+  probe.parent = mesh.parent; // measured in the die's own frame, never added to the scene
+  const edge = game.dice3d.getScreenPosition(probe);
+  probe.parent = null;
+  return edge ? Math.hypot(edge.x - centre.x, edge.y - centre.y) * 2 : 48;
+}
+
+/** Something watery thrown at the glass (see splash-fx.js); without WebGL2, a splat in `colour`. */
+function splash(svg, w, h, liquid, colour, shine) {
+  if (!playSplash(svg.parentNode, w, h, liquid)) splat(svg, w, h, colour, shine);
+}
+
+const champagne = (svg, w, h, style, flip) =>
+  splash(svg, w, h, { ...LIQUIDS.champagne, style, flip }, "#d8b64a", "rgba(255,250,215,.5)");
+
+/** A champagne cork about 100 units tall round (0, 0), head up: domed head, wire marks, flared foot. */
+function drawCork(parent) {
+  const defs = el("defs", {}, parent);
+  const shade = el("linearGradient", { id: "dicey-cork", x1: 0, x2: 1, y1: 0, y2: 0 }, defs);
+  [[0, "#8a5a2c"], [0.28, "#e2b67c"], [0.5, "#d3a166"], [1, "#74481f"]].forEach(([offset, c]) => el("stop", { offset, "stop-color": c }, shade));
+  const line = { stroke: "#4a2c10", "stroke-width": 2.5, "stroke-linejoin": "round" };
+  el("path", { d: "M-20,-8 C-19,14 -24,30 -30,44 Q0,56 30,44 C24,30 19,14 20,-8 Z", fill: "url(#dicey-cork)", ...line }, parent);
+  el("path", { d: "M-33,-14 C-38,-40 -20,-52 0,-52 C20,-52 38,-40 33,-14 C30,-4 -30,-4 -33,-14 Z", fill: "url(#dicey-cork)", ...line }, parent);
+  // the marks the wire cage leaves on the head, and the grain
+  el("path", { d: "M-15,-49 C-20,-36 -20,-20 -17,-8 M15,-49 C20,-36 20,-20 17,-8", fill: "none", stroke: "#6b4119", "stroke-width": 2.5, opacity: 0.55 }, parent);
+  for (const [x, y, r] of [[-6, -30, 2.4], [8, -38, 1.8], [5, -18, 2.2], [-25, -26, 1.8], [-8, 8, 2.2], [7, 18, 2.6], [-13, 28, 2], [14, 36, 2], [-1, 40, 1.8], [25, -24, 2]]) el("ellipse", { cx: x, cy: y, rx: r * 1.5, ry: r, fill: "#6b4119", opacity: 0.6 }, parent);
+  el("path", { d: "M-23,-38 Q-15,-46 -4,-47", fill: "none", stroke: "#fff1d2", "stroke-width": 4, "stroke-linecap": "round", opacity: 0.75 }, parent);
+}
+
+/** The cork goes: it leads the champagne across the screen, knocks on the glass and tumbles away. */
+function corkToss(svg, w, h) {
+  const flip = Math.random() < 0.5;
+  champagne(svg, w, h, "toss", flip);
+  svg.style.position = "relative"; // over the splash's canvas
+  const g = el("g", { class: "dicey-cork" }, svg);
+  drawCork(g);
+  const size = (Math.min(w, h) * 0.1) / 100;
+  const HIT = 0.26; // seconds to the knock
+  const place = (t) => {
+    // the same curve as the toss, a little ahead of it; short of the edge, where the chat would hide it
+    const u = Math.min(1, t / HIT) * 0.92;
+    let x = u * 0.88;
+    let y = 0.74 - 0.62 * u + 0.3 * u * u;
+    let turn = u * 600;
+    let grow = 1.5 - 0.5 * u;
+    let squash = 1;
+    const after = t - HIT;
+    if (after > 0) {
+      x -= 0.16 * after;
+      y += -0.5 * after + 1.05 * after * after;
+      turn -= 420 * after;
+      grow += 0.25 * after;
+      squash = 1 - 0.3 * Math.exp(-after * 16);
+    }
+    const s = size * grow;
+    g.setAttribute("transform", `translate(${((flip ? 1 - x : x) * w).toFixed(1)} ${(y * h).toFixed(1)}) rotate(${(flip ? -turn : turn).toFixed(1)}) scale(${(s * squash).toFixed(3)} ${(s / squash).toFixed(3)})`);
+    return y < 1.2;
+  };
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return void place(HIT);
+  // the ring of the knock
+  const [kx, ky] = [0.92 * 0.88, 0.74 - 0.62 * 0.92 + 0.3 * 0.92 ** 2];
+  const knock = el("g", { transform: `translate(${((flip ? 1 - kx : kx) * w).toFixed(1)} ${(ky * h).toFixed(1)}) scale(${size.toFixed(3)})`, opacity: 0 }, svg);
+  const ticks = Array.from({ length: 9 }, () => el("path", { stroke: "#fff6d8", "stroke-width": 6, "stroke-linecap": "round" }, knock));
+  const start = performance.now();
+  const frame = (now) => {
+    if (!svg.isConnected) return;
+    const t = Math.max(0, now - start) / 1000;
+    const k = (t - HIT) / 0.24;
+    knock.setAttribute("opacity", k > 0 && k < 1 ? (1 - k).toFixed(2) : 0);
+    if (k > 0 && k < 1) ticks.forEach((p, i) => {
+      const [c, s] = [Math.cos((i / 9) * 6.283 + 0.2), Math.sin((i / 9) * 6.283 + 0.2)];
+      const [r0, r1] = [70 + 60 * k, 95 + 85 * k];
+      p.setAttribute("d", `M${(c * r0).toFixed(1)},${(s * r0).toFixed(1)}L${(c * r1).toFixed(1)},${(s * r1).toFixed(1)}`);
+    });
+    if (place(t)) requestAnimationFrame(frame);
+  };
+  place(0);
+  requestAnimationFrame(frame);
+}
+
 /**
- * Where the last roll's dice came to rest, in screen pixels, with their size. Dicer keeps this only in
- * its debug data, so it can be missing; then there are none and nothing is drawn.
+ * Dice So Nice tells of each die as it lands, all dice of a throw in one go, before the roll is
+ * finished. The places are read here, since the dice may be gone by the time an effect draws.
+ */
+function onDieLanded({ dice: mesh, result } = {}) {
+  try {
+    if (result === null) return; // a ghost die: say nothing about a hidden roll
+    const centre = game.dice3d?.getScreenPosition?.(mesh);
+    if (!centre) return;
+    const now = performance.now();
+    if (now - landed.at > 250) landed = { at: now, dice: [] };
+    landed.dice.push({ ...centre, px: diePixels(mesh, centre) });
+  } catch (err) {
+    console.warn(`${PACKAGE_ID} | could not place a landed die`, err);
+  }
+}
+Hooks.on("diceSoNiceDiceResult", onDieLanded);
+
+/**
+ * Where the last roll's dice came to rest, in screen pixels, with their size. Dicer 1 keeps this only in
+ * its debug data; from Dicer 2 it comes from Dice So Nice. With neither, nothing is drawn.
  */
 function landedDice(w, h) {
   try {
     const area = game.dice3d?._debug?.lastRollArea;
     const px = Number(area?.diePx) || 48;
-    return (area?.dice ?? [])
-      .map((d) => ({ ...game.dice3d.getScreenPosition({ x: d.x, y: 0, z: d.z }), px }))
-      .filter((p) => p.x > 0 && p.y > 0 && p.x < w && p.y < h);
+    const dice = area
+      ? (area.dice ?? []).map((d) => ({ ...game.dice3d.getScreenPosition({ x: d.x, y: 0, z: d.z }), px }))
+      : landed.dice;
+    return dice.filter((p) => p.x > 0 && p.y > 0 && p.x < w && p.y < h);
   } catch {
     return [];
   }
@@ -782,7 +892,8 @@ export const SCREEN_FX = {
   "dreidel-nun": { ms: 3800, draw: (svg, w, h) => dreidel(svg, w, h, "\u05e0") },
   fireworks: { ms: 4200, draw: (svg, w, h) => fireworks(svg, w, h), sound: sound("firework.ogg", 0.4), top: true },
   confetti: { ms: 4800, draw: confetti, top: true },
-  "splat-champagne": { ms: 4200, draw: (svg, w, h) => splat(svg, w, h, "#d8b64a", "rgba(255,250,215,.5)") },
+  "splash-champagne": { ms: 4200, draw: (svg, w, h) => champagne(svg, w, h, Math.random() < 0.5 ? "crown" : "spray"), sound: sound("champagne-fizz.ogg", 0.19) },
+  "splash-champagne-toss": { ms: 4200, draw: corkToss, sound: sound("cork-pop.ogg", 0.42) },
   "hero-star": { ms: 3400, draw: (svg, w, h) => heroStar(svg, w, h), sound: sound("hero-star.ogg", 0.5), top: true },
   "hero-star-ruby": { ms: 3400, draw: (svg, w, h) => heroStar(svg, w, h, { fill: "#e0202f", edge: "#ffd75e" }), sound: sound("hero-star.ogg", 0.5), top: true },
   "hero-fireworks": { ms: 3800, draw: (svg, w, h) => heroFireworks(svg, w, h, PARTY), sound: sound("firework.ogg", 0.45), top: true },

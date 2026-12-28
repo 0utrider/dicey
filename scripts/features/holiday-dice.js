@@ -1,4 +1,4 @@
-import { DATA_ID, PACKAGE_ID } from "../constants.js";
+import { DATA_ID, onDicer2, PACKAGE_ID } from "../constants.js";
 import { HOLIDAYS, standing } from "../holiday-calendar.js";
 import { effective, onSettingsChange } from "../settings.js";
 import { REGISTERED } from "./themes.js";
@@ -11,8 +11,10 @@ import { today } from "./holidays.js";
  * Featured: the featured set of the holiday that started most recently, so a new holiday takes over
  * from one still running. Random: a holiday in season at random, then one of its sets, picked again on every load.
  *
- * Dicer keeps a user's default in its client setting `theme` and in the user flag
- * `dicer.appearance.global`; both are written the way Dicer's own "Use as my default" writes them.
+ * Dicer 1 keeps a user's default in its setting `theme` and in the user flag `dicer.appearance.global`;
+ * both are written the way its own "Use as my default" writes them. Dicer 2 follows the flag alone, and
+ * only the flag is written there: `theme` is a user setting, Foundry tells every client when one changes,
+ * and Dicer 2.0.0 then puts that theme on each client's own user, so one player's pick would reach all.
  */
 
 export const id = "holidayDice";
@@ -20,7 +22,9 @@ export const id = "holidayDice";
 const lookFor = (themeId) => ({ theme: themeId, appearance: null, colorset: null, look: null, system: null, chosen: true });
 const CLEARED = { theme: "default", appearance: null, colorset: null, look: null, system: null, chosen: null };
 
-const dicerTheme = () => game.settings.get("dicer", "theme");
+export const flagOnly = onDicer2;
+const dicerTheme = () =>
+  flagOnly() ? game.user.flags?.dicer?.appearance?.global?.theme ?? "default" : game.settings.get("dicer", "theme");
 const record = () => game.settings.get(DATA_ID, "holidayRestore") ?? {};
 const setRecord = (r) => game.settings.set(DATA_ID, "holidayRestore", r);
 
@@ -72,7 +76,7 @@ export function choose(live, mode, current, rng = Math.random) {
 
 async function setDefault(themeId, global) {
   await game.user.setFlag("dicer", "appearance", { global: global ?? (themeId === "default" ? CLEARED : lookFor(themeId)) });
-  await game.settings.set("dicer", "theme", themeId);
+  if (!flagOnly()) await game.settings.set("dicer", "theme", themeId);
 }
 
 let running = null;

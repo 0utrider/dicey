@@ -16,3 +16,6 @@ export const prodActive = () => PACKAGE_ID !== DATA_ID && !!game.modules.get(DAT
  * on a machine without the prod module falls back to its own id.
  */
 export const themeScope = () => (game.modules.get(DATA_ID) ? DATA_ID : PACKAGE_ID);
+
+/** True on Dicer 2 and later, the add-on on Dice So Nice, which draws dice its own way. */
+export const onDicer2 = () => !foundry.utils.isNewerVersion("2.0.0", game.modules.get("dicer")?.version ?? "0");

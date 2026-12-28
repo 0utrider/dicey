@@ -8,6 +8,9 @@ const t = (key) => game.i18n.localize(key);
 
 const OUTPOST_URL = "https://0utrider.github.io/outpost/";
 
+/** Dice So Nice's own window, when it is active (always with Dicer 2). */
+const diceSettingsMenu = () => game.modules.get("dice-so-nice")?.active && game.settings.menus.get("dice-so-nice.dice-so-nice");
+
 /** Whether two field values are the same (2 vs "2", "#FF9D00" vs "#ff9d00", arrays by their sorted members). */
 const same = (a, b) => norm(a) === norm(b);
 const norm = (v) => (Array.isArray(v) ? [...v].sort().join("\u0001") : String(v ?? "").toLowerCase());
@@ -37,6 +40,7 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
       reset: DiceySettings.#onReset,
       resetAll: DiceySettings.#onResetAll,
       openThemes: DiceySettings.#onOpenThemes,
+      openDiceSettings: DiceySettings.#onOpenDiceSettings,
       openTest: DiceySettings.#onOpenTest,
       openOutpost: DiceySettings.#onOpenOutpost,
       openHeroPoints: DiceySettings.#onOpenHeroPoints,
@@ -92,6 +96,7 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
       isGM,
       query: this.#query,
       icon: `modules/${PACKAGE_ID}/assets/icons/dicey-64.webp`,
+      hasDiceSettings: !!diceSettingsMenu(),
       outpostIcon: `modules/${PACKAGE_ID}/assets/icons/outpost-128.webp`,
       note: isGM ? t("DICEY.Settings.NoteGM") : t("DICEY.Settings.Note"),
       tabs: declaration.sections
@@ -264,6 +269,12 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
     const menu = game.modules.get("dicer")?.active && game.settings.menus.get("dicer.themeBrowser");
     if (menu) new menu.type().render({ force: true });
     else ui.notifications.warn(game.i18n.localize("DICEY.Settings.NoDicer"));
+  }
+
+  /** Dice So Nice's 3D Dice Settings, where a player edits every part of their own dice. */
+  static #onOpenDiceSettings() {
+    const menu = diceSettingsMenu();
+    if (menu) new menu.type().render({ force: true });
   }
 
   /** The effects test stays under the dice, so this window gets out of its way (unsaved changes are kept). */

@@ -43,13 +43,16 @@ export const SETTINGS = {
 };
 
 /**
- * Whether this client's dice quality is Low: the tier Dicer resolved (it follows "auto", the GM's cap
- * and drops for a slow GPU) when it reports one, else a Low setting or a Low world cap.
+ * Whether this client's dice quality is Low: the tier Dicer 1 resolved (it follows "auto", the GM's cap
+ * and drops for a slow GPU), or Dice So Nice's Image Quality under Dicer 2 (Automatic comes back as the
+ * level in use). With neither, a Low setting or a Low world cap.
  */
 export function lowQuality() {
   try {
     const tier = game.dice3d?._debug?.tier;
     if (typeof tier === "string") return tier === "low";
+    const image = game.dice3d?.getQuality?.()?.imageQuality;
+    if (typeof image === "string") return image === "low";
     return game.settings.get("dicer", "quality") === "low" || game.settings.get("dicer", "qualityCap") === "low";
   } catch {
     return false;

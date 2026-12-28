@@ -64,6 +64,7 @@
     <div class="dicey-set-links">
       <button type="button" class="dicey-set-link" data-action="openOutpost" data-tooltip="DICEY.Settings.OpenOutpostHint"><img src="{{outpostIcon}}" alt=""> {{localize "DICEY.Settings.OpenOutpost"}}</button>
       <button type="button" class="dicey-set-link" data-action="openThemes" data-tooltip="DICEY.Settings.OpenThemesHint"><i class="fa-solid fa-dice-d20"></i> {{localize "DICEY.Settings.OpenThemes"}}</button>
+      {{#if hasDiceSettings}}<button type="button" class="dicey-set-link" data-action="openDiceSettings" data-tooltip="DICEY.Settings.OpenDiceSettingsHint"><i class="fa-solid fa-dice"></i> {{localize "DICEY.Settings.OpenDiceSettings"}}</button>{{/if}}
       {{#if isGM}}<button type="button" class="dicey-set-link" data-action="openTest" data-tooltip="DICEY.Settings.OpenTestHint"><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "DICEY.Settings.OpenTest"}}</button>{{/if}}
     </div>
     <div class="dicey-set-actions">

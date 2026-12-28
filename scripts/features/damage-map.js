@@ -1,4 +1,4 @@
-import { themeScope } from "../constants.js";
+import { onDicer2, themeScope } from "../constants.js";
 import { HOLIDAYS } from "../holiday-calendar.js";
 import { effective, onSettingsChange } from "../settings.js";
 import { REGISTERED, HOLIDAY_SETS, isLoaded, loadHoliday, quietDamageSet, soundDamageSet } from "./themes.js";
@@ -62,7 +62,8 @@ function typeSound(type) {
  * under the GM's World choice and a player's override, and nothing is stored in Dicer's settings.
  * On a Dicer older than 1.5.2, a type with a custom sound gets the set's quiet copy, so the custom
  * sound replaces ours. From 1.5.2, Dicer does that itself.
- * Dicer cannot remove a default, so switching off hands each type back to its built-in set by name.
+ * Switching off clears each type's default on Dicer 2, so its own damage look comes back. Dicer 1 cannot
+ * remove a default, so there each type is handed back to its built-in set by name.
  */
 function applyDefaults() {
   if (!game.dice3d?.addDamageTypeDefaults || !REGISTERED.size) return;
@@ -73,14 +74,16 @@ function applyDefaults() {
   const map = {};
   for (const [type, slug] of Object.entries(TYPE_SETS)) {
     if (!REGISTERED.has(`${scope}.${slug}`)) continue;
-    if (!on) map[type] = slug;
+    if (!on) map[type] = onDicer2() ? null : slug;
     else {
       const sound = typeSound(type);
       const copy = quiet && hasCustomSound(type) ? quietDamageSet(slug) : sound && soundDamageSet(slug, sound);
       map[type] = copy || `${scope}.${slug}`;
     }
   }
-  game.dice3d.addDamageTypeDefaults(map);
+  // Dice So Nice's addDamageTypeDefaults would take a null for itself, so Dicer 2's own call clears them
+  if (on || !onDicer2()) game.dice3d.addDamageTypeDefaults(map);
+  else game.modules.get("dicer").api.setDamageThemes(map);
   applied = on;
 }
 

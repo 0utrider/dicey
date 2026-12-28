@@ -9,6 +9,8 @@
 import * as settings from "./settings.js";
 import * as themes from "./themes.js";
 import * as damageMap from "./damage-map.js";
+import * as numberSize from "./number-size.js";
+import * as numberMarks from "./number-marks.js";
 import * as holidays from "./holidays.js";
 import * as holidayDice from "./holiday-dice.js";
 import * as heroDie from "./hero-die.js";
@@ -18,4 +20,4 @@ import * as content from "./content.js";
 import * as effectsTest from "./effects-test.js";
 import * as petHats from "./pet-hats.js";
 
-export const FEATURES = [settings, themes, damageMap, holidays, holidayDice, heroDie, holidayFx, welcome, content, effectsTest, petHats];
+export const FEATURES = [settings, themes, damageMap, numberSize, numberMarks, holidays, holidayDice, heroDie, holidayFx, welcome, content, effectsTest, petHats];

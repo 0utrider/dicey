@@ -33,6 +33,8 @@ Dicer's **Damage type map** only lists its own looks, so this module lays out th
 
 Dicey adds two tabs to Dicer's theme browser. **Dicey** has the regular Dicey sets, with any holiday sets in season at the top. **Holidays** has every holiday set, the ones in season first, then the rest in the order they come up.
 
+The bottom row of Dicey settings has buttons for the theme browser (**Browse themes**) and Dice So Nice's own window (**3D Dice Settings**).
+
 In the **All** tab, holiday sets show only while their holiday is in season, and Dicey's in-season sets sit just after the sets you already use (your default and any assigned to a slot). Both can be turned off in the settings.
 
 Holidays in season, or starting within 30 days, are loaded when Foundry starts. Holidays further off show as one simple card each (the Dicey logo, no 3D preview) and load when you click them. Holidays still in the works share a single **Coming soon** card.
@@ -66,7 +68,7 @@ On a natural 20 the Christmas sets play a short carol on bells, picked at random
 
 Dicey also draws a few effects of its own, with no extra modules: a pine garland with holly and blinking Christmas lights around the screen on a natural 20 (every Christmas set but Silent Night, which gets snow); the same garland after Krampus got to it, torn and trodden, with dead bulbs and sparking wires, on a natural 1 (every Christmas set but Gingerbread, which crunches); and a menorah holding the candles for that night of Hanukkah (all eight outside Hanukkah), lit one by one on a natural 20 (the shamash first, then left to right), that go out in wisps of smoke on a natural 1 (Menorah). Tinsel and Lights, Midnight Clear and the Hero Die sets Tree Topper and Golden Hour also get small lights blinking inside the dice (Dicer leaves them off on its lowest quality tier, and older Dicer shows the dice without them). Each has its own switch on the **Effects** tab of Dicey settings: **Screen effects**, **Effect sounds** (keeps the pictures, drops the sound), **Jingles** and **Blinking LEDs in dice** (off by default on Low dice quality; takes effect after a reload). A GM can set a default for these but cannot lock them. Thanksgiving and Hanukkah get their own too: leaves drifting down, gravy, cranberry and jelly splatting on the screen and dripping, foil-wrapped gold and silver gelt raining, a four-sided dreidel that spins on its point and falls to show gimel (spilling gelt) or nun, and snow. Many sets also have their own sounds (a wet splat for the gravy, a squelch for the gravy and cranberry, a soft thud for the doughnut and pie, a marimba "dreidel, dreidel, dreidel" on a natural 20, coins, chimes, a music box); those are rule sounds from Dicer and are not controlled by the **Effect sounds** switch. The sounds are synthesised for Dicey, so there is nothing to license.
 
-The New Year sets play fireworks on a natural 20 (Confetti Cannon fills the screen with confetti), and Midnight Toast and Bubbly splash champagne on a natural 1.
+The New Year sets play fireworks on a natural 20 (Confetti Cannon fills the screen with confetti). Midnight Toast and Bubbly pop the cork instead and shoot champagne across the screen, and spill it on a natural 1.
 
 ## Holiday Hero Die
 

@@ -1,7 +1,8 @@
-import { PACKAGE_ID, themeScope } from "../constants.js";
+import { onDicer2, PACKAGE_ID, themeScope } from "../constants.js";
 import { HOLIDAY_BY_ID, standing } from "../holiday-calendar.js";
 import { registerFonts, resolveFont } from "../fonts.js";
 import { ledMaterial } from "../led-material.js";
+import { metalMaterial } from "../metal-material.js";
 import { effective } from "../settings.js";
 import { SCREEN_FX } from "../screen-fx.js";
 
@@ -70,6 +71,38 @@ async function fetchJson(path) {
   return res.json();
 }
 
+/** `base` with `patch` laid over it, key by key; null in the patch drops a key, a list replaces the old one. */
+function patched(base, patch) {
+  const out = { ...base };
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === null) delete out[key];
+    else out[key] = typeof value === "object" && !Array.isArray(value) ? patched(out[key] ?? {}, value) : value;
+  }
+  return out;
+}
+
+/**
+ * Dice So Nice draws the digits on most dice about a third larger than Dicer 1 did, so they crowd the face.
+ * From 2.0.2 Dicer brings each die back to its Dicer 1 size itself; on 2.0.0 and 2.0.1 all of them are scaled here.
+ */
+const numberScale = () => (foundry.utils.isNewerVersion("2.0.2", game.modules.get("dicer")?.version ?? "0") ? 0.85 : 1);
+
+/**
+ * A theme pack's sets, with the look each needs on the Dicer in use: a set's `dicer2` is a partial
+ * appearance, laid over its own on Dicer 2 only, where some materials, glows and fonts draw differently.
+ * Number sizes in the pack, `dicer2` included, are Dicer 1 sizes; they are scaled here where Dicer 2 does not (numberScale).
+ */
+async function fetchPack(path) {
+  const pack = await fetchJson(path);
+  const two = onDicer2();
+  return pack.map(({ dicer2, ...entry }) => {
+    if (!two) return entry;
+    const look = patched(entry.appearance ?? {}, dicer2 ?? {});
+    const size = Math.round((look.numbers?.size ?? 1) * numberScale() * 100) / 100;
+    return { ...entry, appearance: patched(look, { numbers: { size } }) };
+  });
+}
+
 /** The LED switch, read safely: On if settings are not ready yet. */
 function ledsOn() {
   try {
@@ -96,6 +129,19 @@ function resolveSound(rule) {
   const src = rule?.sound?.src;
   if (typeof src !== "string" || !src.startsWith("dicey:")) return rule;
   return { ...rule, sound: { ...rule.sound, src: `modules/${PACKAGE_ID}/assets/sounds/${src.slice(6)}.ogg` } };
+}
+
+/**
+ * Animater plays a sound of its own for some moment kinds: close thunder for a pulse. A Dicey pulse is only
+ * a flash of colour on a natural 20, beside the set's own sound or jingle, so the rule asks for silence
+ * (`heard: ""`). Dicer passes the field on to Animater from 1.5.27; older Dicer drops it, so the thunder
+ * stays there.
+ */
+const SILENT_MOMENTS = new Set(["pulse"]);
+function quietMoment(rule) {
+  const moment = rule?.moment;
+  if (!moment || !SILENT_MOMENTS.has(moment.kind) || moment.heard !== undefined || moment.sound !== undefined) return rule;
+  return { ...rule, moment: { ...moment, heard: "" } };
 }
 
 /** Die types a landing sound is split over when it must skip a natural 20 or 1 (see quietLandings). */
@@ -126,8 +172,8 @@ function quietLandings(rules, { skip20, skip1 }) {
 
 function register(entry) {
   // fx: shelved JB2A effects (docs/shelved-jb2a-effects.md), dropped if an old pack still has them
-  const { slug, tier, holiday, featured, hero, heroFeatured, tint, group, fx, screen, jingle, leds, ...theme } = entry;
-  if (Array.isArray(theme.rules)) theme.rules = theme.rules.map(resolveSound);
+  const { slug, tier, holiday, featured, hero, heroFeatured, tint, group, fx, screen, jingle, leds, metal, ...theme } = entry;
+  if (Array.isArray(theme.rules)) theme.rules = theme.rules.map(quietMoment).map(resolveSound);
   if (Array.isArray(theme.rules)) theme.rules = quietLandings(theme.rules, { skip20: !!(screen?.nat20 || jingle), skip1: !!screen?.nat1 });
   const scope = themeScope();
   const themeId = `${scope}.${slug}`;
@@ -144,6 +190,8 @@ function register(entry) {
   const options = { moduleId: scope };
   // a material hook is taken when the theme registers, so the switch takes effect on reload
   if (leds && ledsOn() && !theme.appearance?.material) options.material = ledMaterial(`${scope}-leds-${slug}`.slice(0, 64), leds);
+  // Dicer 2 only: Dicer 1 lights its own metal well
+  else if (metal && onDicer2()) options.material = metalMaterial(`${scope}-metal-${slug}`.slice(0, 64), metal);
   const done = dicerApi.registerTheme({ ...theme, id: themeId, perType: {} }, options);
   if (!done) {
     console.warn(`${PACKAGE_ID} | Dicer rejected theme "${slug}"`);
@@ -178,8 +226,8 @@ function damageCopy(slug, suffix, changeRules) {
   if (COPIES.has(themeId)) return themeId;
   const entry = DAMAGE_ENTRIES.get(slug);
   if (!entry || !dicerApi) return null;
-  const { slug: _s, tier, holiday, featured, hero, heroFeatured, tint, group, fx, screen, jingle, leds, ...theme } = entry;
-  theme.rules = changeRules(theme.rules ?? []).map(resolveSound);
+  const { slug: _s, tier, holiday, featured, hero, heroFeatured, tint, group, fx, screen, jingle, leds, metal, ...theme } = entry;
+  theme.rules = changeRules(theme.rules ?? []).map(quietMoment).map(resolveSound);
   if (theme.appearance?.numbers?.font) {
     theme.appearance = { ...theme.appearance, numbers: { ...theme.appearance.numbers, font: resolveFont(theme.appearance.numbers.font) } };
   }
@@ -258,7 +306,7 @@ async function loadAll(api) {
   let ok = 0;
   let total = 0;
 
-  const free = await fetchJson(FREE_PACK);
+  const free = await fetchPack(FREE_PACK);
   total += free.length;
   for (const e of free) {
     noteInfo(e);
@@ -266,7 +314,7 @@ async function loadAll(api) {
     if (register(e)) ok++;
   }
 
-  const [holidays, roster] = await Promise.all([fetchJson(HOLIDAY_PACK), fetchJson(ROSTER)]);
+  const [holidays, roster] = await Promise.all([fetchPack(HOLIDAY_PACK), fetchJson(ROSTER)]);
   const released = new Set(roster.released ?? []);
   const scope = themeScope();
   const byHoliday = new Map();
