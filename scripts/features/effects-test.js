@@ -27,6 +27,8 @@ export const id = "effectsTest";
 const RESTORE = `${DATA_ID}.effectsTestRestore`; // localStorage: this user's default while a test roll runs
 const PETS_RESTORE = `${DATA_ID}.effectsTestPets`; // localStorage: Dicer pet settings this test turned on
 const PET_SWITCHES = ["showPets", "petAccessories"];
+// a test roll has its result set here, so it never asks the GM to type or throw one (Foundry's dice configuration, Dicer's physics results)
+const DIGITAL = { allowInteractive: false };
 const OUTCOMES = { nat20: 20, nat1: 1, land: null };
 const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
 const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
@@ -85,8 +87,11 @@ async function petsBack() {
 const testTag = () =>
   `<span class="dicey-test-tag" style="display:inline-block;padding:1px 8px;border-radius:4px;background:#7000d6;color:#fff;font-weight:bold;text-transform:uppercase">${esc(t("DICEY.Test.Tag"))}</span>`;
 
-/** Marks a test message as one, and has Dicer (1.4.16 and later) leave it out of Roll stats. */
-const testFlags = () => ({ [DATA_ID]: { effectsTest: true }, dicer: { noStats: true } });
+/**
+ * Marks a test message as one, and has Dicer (1.4.16 and later) leave it out of Roll stats. `interactive: false`:
+ * a test everyone sees never waits for a throw by hand, whatever the Dicer button says.
+ */
+const testFlags = () => ({ [DATA_ID]: { effectsTest: true }, dicer: { noStats: true }, "dice-so-nice": { interactive: false } });
 
 /** Puts the tag on the roll card itself, on every client, whatever the flavor says by now. */
 function markTestRoll(message, html) {
@@ -108,7 +113,7 @@ async function testRoll(themeId, value, { everyone = false } = {}) {
     await setDefault({
       global: { theme: themeId, appearance: null, colorset: null, look: null, system: null, chosen: true },
     });
-    const roll = await new Roll("1d20").evaluate();
+    const roll = await new Roll("1d20").evaluate(DIGITAL);
     roll.dice[0].results[0].result = value;
     roll._total = value;
     roll.options.diceyEffectsTest = true; // goes wherever the roll's data goes
@@ -136,7 +141,7 @@ async function testRoll(themeId, value, { everyone = false } = {}) {
  */
 async function damageRoll(type, { everyone = false } = {}) {
   if (!game.user.isGM) throw new Error(t("DICEY.Test.GMOnly"));
-  const roll = await new Roll(`2d6[${type}]`).evaluate();
+  const roll = await new Roll(`2d6[${type}]`).evaluate(DIGITAL);
   roll.options.diceyEffectsTest = true;
   let messageId = null;
   let hook = null;
@@ -161,7 +166,7 @@ async function heroRoll(slug, { everyone = false } = {}) {
   if (!game.user.isGM) throw new Error(t("DICEY.Test.GMOnly"));
   const look = heroLookFor(slug)?.look;
   if (!look) throw new Error(`no look for ${slug}`);
-  const roll = await new Roll("1d6").evaluate();
+  const roll = await new Roll("1d6").evaluate(DIGITAL);
   roll.dice[0].options.appearance = look;
   roll.options.diceyEffectsTest = true;
   let messageId = null;
@@ -435,7 +440,7 @@ class EffectsTest extends ApplicationV2 {
     await petsOn();
     await this.render();
     this.#play(async () => {
-      const roll = await new Roll("1d20").evaluate();
+      const roll = await new Roll("1d20").evaluate(DIGITAL);
       let messageId = null;
       let hook = null;
       const finished = new Promise((resolve) => {

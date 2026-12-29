@@ -155,7 +155,17 @@ function endQuiet(messageId) {
   }, 1500);
 }
 
+/**
+ * From 2.0.10 Dicer can take a roll's result from dice the player threw by hand ("Physics decides the result").
+ * Those dice have landed before the message exists, and Dice So Nice is told to skip it, so it never says the roll finished.
+ */
+function onHandThrown(message) {
+  if (!message.flags?.["dice-so-nice"]?.skip || !message.isContentVisible) return;
+  if (message.rolls?.some((roll) => roll.options?.dicerPhysics === "hand")) onRollComplete(message.id);
+}
+
 export function init() {
+  Hooks.on("createChatMessage", onHandThrown);
   Hooks.on("outrider-hero-points.sound", onHeroPointsSound);
   Hooks.on("diceSoNiceRollStart", onRollStart);
   Hooks.on("diceSoNiceRollComplete", (id) => {

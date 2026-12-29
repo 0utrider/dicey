@@ -1,6 +1,6 @@
 import { DATA_ID, dicerActive, PACKAGE_ID, themeScope } from "../constants.js";
 import { FONTS } from "../fonts.js";
-import { HOLIDAY_BY_ID } from "../holiday-calendar.js";
+import { setGroup, shownWithDicer } from "../dsn-groups.js";
 import { getFlag } from "../flags.js";
 
 /**
@@ -8,7 +8,8 @@ import { getFlag } from "../flags.js";
  *   { background, foreground, outline, edge, material, font, size }
  * It becomes a Dice So Nice theme (colorset) under the set's usual id, `dicey.<slug>`, so a set has one id
  * whoever draws it. With Dicer on, those themes stay hidden and only serve players who have not been
- * moved over yet.
+ * moved over yet; damage types and Hero Die sets are shown all the same (dsn-groups.js), and a player who picks
+ * one gets Dicer's own look for it at their next login.
  *
  * A look saved for one is no use to the other: Dicer's looks name materials that are gone without it. So
  * when a player loads a world where Dicer was switched on or off, their look is written again for the one
@@ -23,24 +24,25 @@ const DSN = "dice-so-nice";
 export const nativeFont = (key) => `Dicey ${FONTS[key].label.replace(/\s\d\S*/g, "")}`;
 
 /** Dice So Nice asks Foundry for fonts by family name. Only the ones our own looks use, and only when they can be worn. */
-export const NATIVE_FONTS = ["alfa-slab-one", "berkshire-swash", "cinzel", "creepster", "dynapuff", "elsie-swash-caps", "grenze-gotisch", "press-start-2p", "zilla-slab"];
+export const NATIVE_FONTS = ["alfa-slab-one", "berkshire-swash", "black-ops-one", "chakra-petch", "cinzel", "creepster", "dynapuff", "elsie-swash-caps", "grenze-gotisch", "metal-mania", "press-start-2p", "zilla-slab"];
 
 /** Registers a set's `dsn` look as a Dice So Nice theme. */
-export function registerNativeSet({ slug, name, holiday, early, dsn }) {
+export function registerNativeSet({ slug, name, holiday, group, hero, dsn }) {
   if (!dsn || !game.dice3d?.addColorset) return false;
   const { size = 1, font, material, ...colours } = dsn;
-  const own = dicerActive() ? null : font?.startsWith("dicey:") ? nativeFont(font.slice(6)) : font;
+  const shown = !dicerActive() || shownWithDicer({ holiday, group, hero });
+  const own = !shown ? null : font?.startsWith("dicey:") ? nativeFont(font.slice(6)) : font;
   const base = game.dice3d.exports?.COLORSETS?.custom?.fontScale ?? {};
   game.dice3d.addColorset({
     ...colours,
     name: `${themeScope()}.${slug}`,
     description: name,
-    category: (early && HOLIDAY_BY_ID.get(holiday)?.label) || "DICEY.Group",
+    category: setGroup({ holiday, group, hero }),
     texture: "none",
     material: material?.startsWith("dicey:") ? `${DATA_ID}.${material.slice(6)}` : material,
     ...(own && { font: own }),
     fontScale: Object.fromEntries(Object.entries(base).map(([die, scale]) => [die, Math.round(scale * size * 1000) / 1000])),
-    visibility: dicerActive() ? "hidden" : "visible",
+    visibility: shown ? "visible" : "hidden",
   });
   return true;
 }
@@ -150,5 +152,5 @@ export function offerFonts(keys) {
 }
 
 export function init() {
-  if (!dicerActive()) offerFonts(NATIVE_FONTS);
+  offerFonts(NATIVE_FONTS);
 }

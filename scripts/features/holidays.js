@@ -3,7 +3,7 @@ import { HOLIDAYS, HOLIDAY_BY_ID, setToday, standing, today } from "../holiday-c
 import { DRAGON_FAMILIES } from "../dragons.js";
 import { effective, onSettingsChange } from "../settings.js";
 import { COMING_SOON, HOLIDAY_SETS, REGISTERED, isLoaded, loadHoliday } from "./themes.js";
-import { DiceySettings } from "../settings-app.js";
+import { openDiceySettings } from "../settings-app.js";
 
 /**
  * Dicey in Dicer's theme browser.
@@ -292,12 +292,6 @@ function addSettingsButton(element) {
   else bar.append(button);
 }
 
-function openSettings() {
-  const open = foundry.applications.instances.get("dicey-settings");
-  if (open) return open.bringToFront?.() ?? open.render(true);
-  return new DiceySettings().render(true);
-}
-
 function render(app, element) {
   if (app.id !== BROWSER_ID || !(element instanceof HTMLElement)) return;
   const { tab, ...st } = stateOf(app);
@@ -333,7 +327,7 @@ function onClick(app, ev) {
   if (ev.target.closest?.(".dicey-open-settings")) {
     ev.preventDefault();
     ev.stopPropagation();
-    openSettings();
+    openDiceySettings();
     return;
   }
   // A holiday card: register its sets with Dicer if they are not yet, then show them.

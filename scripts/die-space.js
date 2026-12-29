@@ -1,3 +1,5 @@
+import { axeheadGeometry } from "./axehead-mesh.js";
+
 /**
  * Shared by our own Dice So Nice materials: what a shader needs to look inside a die.
  *
@@ -78,7 +80,7 @@ export function modelPlanes(material, geometry) {
   material.userData.uniforms.dsnDieSize = { value: size };
 }
 
-/** The planes of one of Dice So Nice's own dice. */
+/** The planes of a die Dice So Nice draws itself, ours without a model included: `appearance.mesh` names the drawn mesh where it is known. */
 export function givePlanes(type, material, appearance) {
   let planes = [];
   try {
@@ -88,7 +90,7 @@ export function givePlanes(type, material, appearance) {
     const keys = Object.keys(factory.geometries).filter((k) => k.startsWith(shape) && !/^\d/.test(k.slice(shape.length)));
     const mesh = factory.resolveMesh?.(shape, appearance)?.name;
     const key = keys.find((k) => mesh && k.startsWith(shape + mesh)) ?? keys[0];
-    const geometry = factory.geometries[key];
+    const geometry = axeheadGeometry(appearance?.mesh) ?? factory.geometries[key];
     geometry.computeBoundingSphere();
     planes = facePlanes(geometry, geometry.boundingSphere.radius);
   } catch (err) {

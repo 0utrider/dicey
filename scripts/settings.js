@@ -30,6 +30,7 @@ export const SETTINGS = {
   holidayDice: { type: Boolean, default: true },
   holidayPick: { type: String, default: "random" },
   holidaySkip: { type: Array, default: [] },
+  axeheadD4: { type: Boolean, default: true },
   heroDice: { type: Boolean, default: true },
   heroPick: { type: String, default: "featured" },
   heroSet: { type: String, default: "christmas-tree-topper" },

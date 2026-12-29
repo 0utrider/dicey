@@ -3,14 +3,14 @@ import { DICER_URL, dicerOffer, takeOffer } from "../dicer-offer.js";
 
 /**
  * A GM's first load without Dicer: a small note saying what Dicer adds. Shown once on each browser,
- * whatever the world; after that only the line at the foot of Dicey settings says it.
+ * whatever the world. The "Get Dicer" button at the foot of Dicey settings opens it again, for players too.
  */
 
 export const id = "dicerNote";
 
 const t = (key) => foundry.utils.escapeHTML(game.i18n.localize(key));
 
-async function show(offer) {
+export async function showDicerNote(offer = { ready: false, old: !!game.modules.get("dicer") }) {
   const action = await foundry.applications.api.DialogV2.wait({
     classes: ["dicey-welcome", "dicey-dicer-note"],
     window: { title: "DICEY.Welcome.Title", icon: "fa-solid fa-dice-d20" },
@@ -37,5 +37,5 @@ export function ready() {
   const offer = dicerOffer();
   if (!offer || game.settings.get(DATA_ID, "dicerNoteSeen")) return;
   // Marked first: a refresh or an error must not bring it back.
-  game.settings.set(DATA_ID, "dicerNoteSeen", true).then(() => show(offer)).catch((err) => console.warn(`${DATA_ID} | Dicer note failed`, err));
+  game.settings.set(DATA_ID, "dicerNoteSeen", true).then(() => showDicerNote(offer)).catch((err) => console.warn(`${DATA_ID} | Dicer note failed`, err));
 }

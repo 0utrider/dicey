@@ -2,6 +2,7 @@ import { PACKAGE_ID } from "./constants.js";
 import { effective } from "./settings.js";
 import { hanukkahNight } from "./holiday-calendar.js";
 import { DRAGONS } from "./dragons.js";
+import * as february from "./february-fx.js";
 import * as lunar from "./lunar-fx.js";
 import { LIQUIDS, playSplash } from "./splash-fx.js";
 
@@ -28,6 +29,8 @@ import { LIQUIDS, playSplash } from "./splash-fx.js";
  *   hero-star, hero-star-ruby    a Christmas Hero Die lands: a great star with turning rays and twinkles
  *   lunar-coins, -lanterns, -dragon, -petals-mai, -petals-dao, -ribbons, -scarf, -flags, -nian
  *                   the Lunar New Year sets' own (lunar-fx.js, where each is described)
+ *   mardi-beads, mardi-break, rose-petals, -black, heart-break, -black, candy-rain, candy-crush, hero-jester, hero-rose
+ *                   Mardi Gras and Valentine's (february-fx.js, where each is described)
  *   hero-moon, hero-firecrackers  a Lunar New Year Hero Die lands
  *   hero-fireworks, -silver      a New Year Hero Die lands: a ring of bursts round a great star
  *
@@ -913,6 +916,16 @@ export const SCREEN_FX = {
   "lunar-scarf": { ms: 4600, draw: lunar.scarf, sound: sound("silk-wind.ogg", 0.45), top: true },
   "lunar-flags": { ms: 5000, draw: lunar.flags, sound: sound("silk-wind.ogg", 0.5), top: true },
   "lunar-nian": { ms: 4200, draw: lunar.nianFlees, sound: sound("firecrackers.ogg", 0.4), top: true },
+  "mardi-beads": { ms: 4600, draw: february.beads, sound: sound("bead-shower.ogg", 0.4), top: true },
+  "mardi-break": { ms: 4200, draw: february.beadsBreak, sound: sound("bead-break.ogg", 0.45), top: true },
+  "hero-jester": { ms: 3600, draw: february.jester, sound: sound("jester-bells.ogg", 0.45), top: true },
+  "rose-petals": { ms: 5600, draw: (svg, w, h) => february.petals(svg, w, h, february.RED), sound: sound("rose-harp.ogg", 0.4) },
+  "rose-petals-black": { ms: 5600, draw: (svg, w, h) => february.petals(svg, w, h, february.BLACK), sound: sound("rose-harp-dark.ogg", 0.4) },
+  "heart-break": { ms: 3600, draw: (svg, w, h) => february.heartBreak(svg, w, h, february.RED_GLASS), sound: sound("heart-break.ogg", 0.45), top: true },
+  "heart-break-black": { ms: 3600, draw: (svg, w, h) => february.heartBreak(svg, w, h, february.BLACK_GLASS), sound: sound("heart-break.ogg", 0.45), top: true },
+  "candy-rain": { ms: 5800, draw: february.candyRain, sound: sound("candy-rain.ogg", 0.4), top: true },
+  "candy-crush": { ms: 4600, draw: february.candyCrush, sound: sound("candy-crush.ogg", 0.45), top: true },
+  "hero-rose": { ms: 3800, draw: february.rose, sound: sound("rose-harp.ogg", 0.45), top: true },
   "hero-moon": { ms: 4200, draw: (svg, w, h) => lunar.heroMoon(svg, w, h, SILVER), sound: sound("firework.ogg", 0.4), top: true },
   "hero-firecrackers": { ms: 3800, draw: lunar.firecrackers, sound: sound("firecrackers.ogg", 0.45), top: true },
   "hero-fireworks-silver": { ms: 3800, draw: (svg, w, h) => heroFireworks(svg, w, h, SILVER, { fill: "#cfe4ff", edge: "#ffffff" }), sound: sound("firework.ogg", 0.45), top: true },

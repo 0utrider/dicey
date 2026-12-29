@@ -316,3 +316,49 @@
   .dicey-cracker { animation: none; }
   .dicey-pop, .dicey-scrap { animation: none; opacity: 0; }
 }
+
+@font-face { font-family: "Dicey Candy"; src: url("../assets/fonts/DynaPuff-SemiBold.woff2") format("woff2"); }
+/* ---- Mardi Gras and Valentine's (scripts/february-fx.js) ---- */
+.dicey-candy-in { animation: dicey-candy-in 0.6s var(--sd, 0s) both; }
+@keyframes dicey-candy-in {
+  0% { transform: translateY(-420px) rotate(0); opacity: 0; animation-timing-function: ease-in; }
+  20% { opacity: 1; }
+  60% { transform: translateY(0) rotate(var(--r)); animation-timing-function: ease-out; }
+  78% { transform: translateY(-20px) rotate(var(--r)); animation-timing-function: ease-in; }
+  100% { transform: translateY(0) rotate(var(--r)); }
+}
+/* pressed flat against its foot, then gone: the powder takes over */
+.dicey-candy-crush { transform-origin: 0 46px; animation: dicey-candy-crush 0.2s var(--sd, 0s) ease-in both; }
+@keyframes dicey-candy-crush { 0% { transform: scale(1); } 30% { transform: scale(1.04, 0.9); opacity: 1; } 90% { transform: scale(1.3, 0.1); opacity: 1; } 100% { transform: scale(1.3, 0.08); opacity: 0; } }
+.dicey-powder { opacity: 0; animation: dicey-powder 0.95s calc(var(--sd, 0s) + 0.13s) both; }
+@keyframes dicey-powder {
+  0% { transform: translate(0, 10px); opacity: 0; }
+  5% { opacity: 1; animation-timing-function: ease-out; }
+  35% { transform: translate(calc(var(--x) * 0.6), var(--up)); animation-timing-function: ease-in; }
+  100% { transform: translate(var(--x), var(--down)); opacity: 1; }
+}
+.dicey-puff { opacity: 0; transform-box: fill-box; transform-origin: 50% 80%; filter: blur(9px); animation: dicey-puff 1.3s calc(var(--sd, 0s) + 0.13s) ease-out both; }
+@keyframes dicey-puff { 0% { transform: scale(0.4); opacity: 0; } 15% { opacity: 0.75; } 100% { transform: scale(1.9, 2.3); opacity: 0; } }
+.dicey-petal-turn { transform-box: fill-box; transform-origin: 50% 50%; animation: dicey-petal-turn var(--f, 2s) ease-in-out infinite alternate; }
+@keyframes dicey-petal-turn { from { transform: scale(1, 1) rotate(-20deg); } to { transform: scale(0.35, 1) rotate(35deg); } }
+.dicey-heart { animation: dicey-heart 0.9s ease-in-out both; }
+@keyframes dicey-heart { 0% { transform: scale(0.3); } 45% { transform: scale(1.08); } 70% { transform: scale(0.97); } 100% { transform: scale(1); } }
+.dicey-crack { stroke-dasharray: 1; animation: dicey-crack 0.45s 0.95s ease-out both; }
+@keyframes dicey-crack { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.dicey-cracks { animation: dicey-cracks 0.1s 1.6s linear both; }
+@keyframes dicey-cracks { to { opacity: 0; } }
+.dicey-shard { transform-box: fill-box; transform-origin: 50% 50%; animation: dicey-shard 1.5s 1.6s cubic-bezier(0.4, 0, 0.9, 0.6) both; }
+@keyframes dicey-shard {
+  0% { transform: none; opacity: 1; }
+  25% { transform: translate(calc(var(--x) * 0.35), var(--y)) rotate(calc(var(--r) * 0.2)); }
+  80% { opacity: 1; }
+  100% { transform: translate(var(--x), calc(var(--y) + 520px)) rotate(var(--r)); opacity: 0; }
+}
+.dicey-bloom { animation: dicey-bloom 0.9s var(--sd, 0s) cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+@keyframes dicey-bloom { from { transform: scale(0) rotate(-70deg); } to { transform: scale(1) rotate(0); } }
+.dicey-rose-glow { animation: dicey-rose-glow 1.6s ease-in-out infinite alternate; }
+@keyframes dicey-rose-glow { from { opacity: 0.5; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .dicey-petal-turn, .dicey-heart, .dicey-crack, .dicey-cracks, .dicey-bloom, .dicey-rose-glow, .dicey-shard, .dicey-candy-in, .dicey-candy-crush { animation: none; }
+  .dicey-powder, .dicey-puff { animation: none; opacity: 0; }
+}

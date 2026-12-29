@@ -1,3 +1,4 @@
+import { materialGroup } from "./dsn-groups.js";
 import { metalMaterial } from "./metal-material.js";
 
 /**
@@ -12,7 +13,7 @@ export const STUDIO_METALS = {
 /** @param {typeof DiceMaterial} DiceMaterial  Dice So Nice's class, from its api.js */
 export function studioMaterial(DiceMaterial, id, { name, metal }) {
   const { beforeShaderCompile } = metalMaterial(id, metal);
-  const material = new DiceMaterial(id, name, "DICEY.Material.Group")
+  const material = new DiceMaterial(id, name, materialGroup(id))
     .setBase("standard", { metalness: 1, roughness: 0.22 })
     .setFallback("metal")
     .setImpactSounds("metal")

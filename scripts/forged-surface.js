@@ -54,6 +54,7 @@ const BODY = /* glsl */ `
 	float wear = diceySoft( vDiceyPos * 9.0 );
 	float wide = diceyHone * ( 0.8 + 0.4 * wear );
 	float honed = 1.0 - smoothstep( wide - pixel, wide + pixel, diceyToEdge( vDiceyPos, face ) );
+	honed *= step( 0.001, diceyHone );
 	honed *= 1.0 - numbers;
 	float forged = ( 1.0 - honed ) * ( 1.0 - numbers );
 	// dark scale left by the fire, thinner in places
@@ -70,9 +71,9 @@ const BODY = /* glsl */ `
 }
 `;
 
-export function addForgedSettings(owner, showIf) {
+export function addForgedSettings(owner, showIf, { hone = 0.05 } = {}) {
   owner.addSettingRange({ id: "hammer", name: "DICEY.Shape.Hammer", defaultValue: 1, min: 0, max: 2, step: 0.1, uniform: "diceyHammer", showIf });
-  owner.addSettingRange({ id: "hone", name: "DICEY.Shape.Hone", defaultValue: 0.05, min: 0, max: 0.15, step: 0.01, uniform: "diceyHone", showIf });
+  owner.addSettingRange({ id: "hone", name: "DICEY.Shape.Hone", defaultValue: hone, min: 0, max: 0.15, step: 0.01, uniform: "diceyHone", showIf });
 }
 
 const steel = metalMaterial("dicey-forged", { gain: 1.15, contrast: 0.45, edge: 0.7 });

@@ -1,3 +1,4 @@
+import { materialGroup } from "./dsn-groups.js";
 import { lookInside, withFixed } from "./die-space.js";
 
 /**
@@ -362,7 +363,7 @@ export const DARK_SURFACES = { "dark-hearts": darkParts(DARK_HEARTS), "dark-skul
 export const DARK_GLASS = { specularIntensity: 0, clearcoat: 0.8, clearcoatRoughness: 0 };
 
 function make(DiceMaterial, id, name, start, base, parts = FLAKES) {
-  const material = new DiceMaterial(id, name, "DICEY.Material.Group")
+  const material = new DiceMaterial(id, name, materialGroup(id))
     .setBase("physical", { metalness: 0, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, ...base })
     .setFallback("glass")
     .setAnimated()

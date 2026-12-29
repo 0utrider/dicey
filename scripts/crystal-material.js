@@ -1,3 +1,4 @@
+import { materialGroup } from "./dsn-groups.js";
 import { lookInside } from "./die-space.js";
 
 /**
@@ -155,7 +156,7 @@ export const CRYSTAL = { head: HEAD, body: BODY, uniforms: { core: "diceyCore", 
 
 /** @param {typeof DiceMaterial} DiceMaterial  Dice So Nice's class, from its api.js */
 export function crystalMaterial(DiceMaterial, id) {
-  const material = new DiceMaterial(id, "DICEY.Material.Crystal", "DICEY.Material.Group")
+  const material = new DiceMaterial(id, "DICEY.Material.Crystal", materialGroup(id))
     .setBase("physical", { metalness: 0, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 })
     .setFallback("glass")
     .setAnimated()

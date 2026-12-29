@@ -23,6 +23,7 @@ let context = null;
 
 /** True when Dice So Nice's own dot would touch a 6 or a 9 in this font. */
 function dotTouches(font) {
+  font = font.split(",")[0]; // from 2.0.8 Dicer adds a mark for the number size: "Dicer Lexend, dicer-size-76"
   if (touching.has(font)) return touching.get(font);
   context ??= document.createElement("canvas").getContext("2d");
   context.font = `100px "${font}"`;

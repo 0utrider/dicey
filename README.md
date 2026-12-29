@@ -22,7 +22,8 @@ Foundry VTT v14 and Dice So Nice 7 or later. Dicer is optional; if you use it, u
 | Axehead dice and the cut-tip d4 | yes | yes |
 | Warpstone, Glitter Hearts, I Hate Valentine's and Dark Skulls dice | yes | yes |
 | Holiday dice, screen effects, jingles | yes | yes |
-| Damage type sets, Starry Night | | yes |
+| Damage type and Hero Die sets, to wear | yes | yes |
+| Damage type sets on damage rolls, Starry Night | | yes |
 | Moving insides, trails, landing effects, blinking LEDs | | yes |
 | Holiday Hero Die, pet hats, theme browser tabs | | yes |
 
@@ -50,7 +51,13 @@ Without Dicer, pick a Dicey set in **3D Dice Settings**, under **Things Got Dice
 
 **Cut-tip d4**: a d4 with its tips cut off and the number on each cut, so you read the number on top. In **3D Dice Settings** click the D4 and pick it as **Dice Pack**. The gear beside it sets the surface (solid, forged steel, Warpstone, Glitter Hearts, Dark Hearts or Dark Skulls), colours and font. It has its own colours and does not take those of your set. It stays on when you change sets or a holiday set takes over, until you change the D4 there again. Works with or without Dicer.
 
+**The D4 of our sets** is the axehead one: while you wear a Dicey set, every D4 you roll is long and bladed, damage dice included. To have another one with every set, click the D4 in **3D Dice Settings** and pick its **Dice Pack**, or switch off **Axehead D4 with Dicey sets** under **Dice shapes** in Dicey settings. With dice that are not ours, nothing changes.
+
+<img src="media/axehead-d4.gif" width="600" alt="Eight turning axehead d4s: Jester, Bead Throw, King Cake, Rose Under Glass, Candy Hearts, Cupid's Quiver, I Hate Valentine's and Void">
+
 **Axehead**: a full set (D4, D6, D8, D10, D12, D20 and D100) of long, bladed dice in dark hammered steel with bright honed edges. The D20 keeps its usual shape. In **3D Dice Settings** pick Axehead as **Dice Pack** for all dice, or click a die to pick it for that one. **Axehead, pointed D20** is a bladed D20, picked on the D20; it rolls a little longer. They have the same settings and stay on the same way.
+
+**Axehead, in your own look** and **Axehead, pointed D20, in your own look** are the same shapes in whatever your dice wear: any Dicey or Dicer set, or plain Dice So Nice colours, with its insides, font and effects. Change your set and the shape stays. The first has no D20 of its own; pick the pointed one on the D20 if you want it bladed too.
 
 ![Axehead dice on the table](media/axehead.webp)
 
@@ -68,7 +75,7 @@ Fifteen sets in three families. On a natural 20 that dragon flies across the scr
 
 ## Damage type sets
 
-These need Dicer 2.
+You can wear any of the 14 damage type sets, with or without Dicer: pick it in **3D Dice Settings**. Everything else in this section needs Dicer 2.
 
 A set of 14 damage type dice themes plus Starry Night, built for readable numbers (every theme uses the blackletter font, including over animated interiors): acid, bleed, cold, electricity, fire, force, mental, physical, poison, precision, sonic, spirit, vitality, void.
 
@@ -140,15 +147,19 @@ The Lunar New Year sets come from several of the peoples who celebrate it. Each 
 
 The flags carry colours only, with no prayers or script.
 
+The Mardi Gras sets throw strings of beads and doubloons on a natural 20, and on a natural 1 a string snaps and its beads bounce away. The Valentine's sets drop rose petals (black ones for I Hate Valentine's) and break a glass heart. Candy Hearts has its own: sweets with kind words on a natural 20, and a few rude ones that get crushed to powder on a natural 1.
+
 ## Holiday Hero Die
 
 With Dicer 2 and [Outrider's Hero Points](https://github.com/0utrider/outrider-hero-points) 1.5.1 or later (PF2e and SF2e), your Hero Point die can wear a set of its own while a holiday is in season:
 
 - **Christmas:** Tree Topper (featured) and Nutcracker.
 - **New Year:** Golden Hour (featured) and First Light.
+- **Mardi Gras:** Jester, harlequin diamonds in purple, green and gold foil.
+- **Valentine's Day:** Rose Under Glass, a red rose inside dark glass.
 - **Lunar New Year:** New Moon (featured), silver crescents in a midnight sky, and Nian, the beast of Chinese legend that firecrackers drive away.
 
-The die twinkles, and when it lands a great star (with fireworks at New Year; a crescent moon or strings of firecrackers at Lunar New Year) bursts over the screen. Its sound takes the place of Hero Points' reroll fanfare (Hero Points 1.5.2 or later; on 1.5.1 both play). It is separate from your holiday dice and from the Hero Die theme your GM picked, which stays on whenever no Hero Die set is in season. On the **Hero Points** tab of Dicey settings, turn it off or pick **Featured**, **Random each reroll**, or **Manual** (any holiday set, all year). The GM's **Holiday Hero Die** switch in Hero Points must be on.
+The die twinkles, and when it lands a great star (with fireworks at New Year; a crescent moon or strings of firecrackers at Lunar New Year; a jester's mask at Mardi Gras; an opening rose at Valentine's) bursts over the screen. Its sound takes the place of Hero Points' reroll fanfare (Hero Points 1.5.2 or later; on 1.5.1 both play). It is separate from your holiday dice and from the Hero Die theme your GM picked, which stays on whenever no Hero Die set is in season. On the **Hero Points** tab of Dicey settings, turn it off or pick **Featured**, **Random each reroll**, or **Manual** (any holiday set, all year). The GM's **Holiday Hero Die** switch in Hero Points must be on.
 
 ## Pet hats
 

@@ -23,5 +23,7 @@ import * as petHats from "./pet-hats.js";
 import * as nativeSets from "./native-sets.js";
 import * as dsnMaterials from "./dsn-materials.js";
 import * as diceShapes from "./dice-shapes.js";
+import * as diceSettings from "./dice-settings.js";
+import * as defaultD4 from "./default-d4.js";
 
-export const FEATURES = [settings, themes, damageMap, numberSize, numberMarks, holidays, holidayDice, heroDie, holidayFx, welcome, dicerNote, content, effectsTest, petHats, nativeSets, dsnMaterials, diceShapes];
+export const FEATURES = [settings, themes, damageMap, numberSize, numberMarks, holidays, holidayDice, heroDie, holidayFx, welcome, dicerNote, content, effectsTest, petHats, nativeSets, dsnMaterials, diceShapes, diceSettings, defaultD4];

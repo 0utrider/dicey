@@ -2,6 +2,7 @@ import { dicerActive, PACKAGE_ID, themeScope } from "../constants.js";
 import { HOLIDAY_BY_ID, standing, today } from "../holiday-calendar.js";
 import { registerFonts, resolveFont } from "../fonts.js";
 import { insideMaterial } from "../inside-material.js";
+import { useLanding } from "../landing-fx.js";
 import { ledMaterial } from "../led-material.js";
 import { metalMaterial } from "../metal-material.js";
 import { effective } from "../settings.js";
@@ -176,7 +177,7 @@ function quietLandings(rules, { skip20, skip1 }) {
 
 function register(entry) {
   // fx: shelved JB2A effects (docs/shelved-jb2a-effects.md), dropped if an old pack still has them
-  const { slug, tier, holiday, featured, hero, heroFeatured, tint, group, family, fx, screen, jingle, leds, metal, inside, surface, early, dsn, ...theme } = entry;
+  const { slug, tier, holiday, featured, hero, heroFeatured, tint, group, family, fx, screen, jingle, leds, metal, inside, surface, landing, early, dsn, ...theme } = entry;
   if (Array.isArray(theme.rules)) theme.rules = theme.rules.map(quietMoment).map(resolveSound);
   if (Array.isArray(theme.rules)) theme.rules = quietLandings(theme.rules, { skip20: !!(screen?.nat20 || jingle), skip1: !!screen?.nat1 });
   const scope = themeScope();
@@ -205,6 +206,7 @@ function register(entry) {
     console.warn(`${PACKAGE_ID} | Dicer rejected theme "${slug}"`);
     return false;
   }
+  if (landing && own) useLanding(landing, own.cacheKey, theme.appearance?.body?.type);
   list(themeId, entry);
   return true;
 }
@@ -242,12 +244,17 @@ function damageCopy(slug, suffix, changeRules) {
   if (COPIES.has(themeId)) return themeId;
   const entry = DAMAGE_ENTRIES.get(slug);
   if (!entry || !dicerApi) return null;
-  const { slug: _s, tier, holiday, featured, hero, heroFeatured, tint, group, fx, screen, jingle, leds, metal, ...theme } = entry;
+  const { slug: _s, tier, holiday, featured, hero, heroFeatured, tint, group, fx, screen, jingle, leds, metal, inside, surface, landing, ...theme } = entry;
   theme.rules = changeRules(theme.rules ?? []).map(quietMoment).map(resolveSound);
   if (theme.appearance?.numbers?.font) {
     theme.appearance = { ...theme.appearance, numbers: { ...theme.appearance.numbers, font: resolveFont(theme.appearance.numbers.font) } };
   }
-  if (!dicerApi.registerTheme({ ...theme, id: themeId, perType: {} }, { moduleId: scope, showInAll: false })) return null;
+  const options = { moduleId: scope, showInAll: false };
+  // the copy looks like the set, its own material included
+  const material = ownMaterial(`${scope}-copy-${slug}-${suffix}`.slice(0, 64), entry);
+  if (material) options.material = material;
+  if (!dicerApi.registerTheme({ ...theme, id: themeId, perType: {} }, options)) return null;
+  if (landing && material) useLanding(landing, material.cacheKey, theme.appearance?.body?.type);
   COPIES.add(themeId);
   return themeId;
 }
@@ -269,10 +276,10 @@ export function soundDamageSet(slug, builtin) {
 }
 
 /** The material hook a pack entry asks for, or null. */
-function ownMaterial(key, { leds, metal, inside, surface }) {
+function ownMaterial(key, { leds, metal, inside, surface, appearance }) {
   if (leds && ledsOn()) return ledMaterial(key, leds);
   if (metal) return metalMaterial(key, metal);
-  if (inside) return insideMaterial(key, inside);
+  if (inside) return insideMaterial(key, inside, appearance?.shapes);
   return surface ? surfaceMaterial(key, surface) : null;
 }
 
@@ -336,6 +343,7 @@ async function loadAll(api) {
   for (const e of free) {
     noteInfo(e);
     if (e.group === "damage") DAMAGE_ENTRIES.set(e.slug, e);
+    registerNativeSet(e);
     if (register(e)) ok++;
   }
 

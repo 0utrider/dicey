@@ -49,6 +49,12 @@ export const declaration = {
       ],
     },
     {
+      id: "shapes",
+      label: L("Tab.shapes"),
+      icon: "fa-solid fa-dice-d4",
+      groups: [{ fields: [field("axeheadD4", "switch")] }],
+    },
+    {
       id: "heroPoints",
       label: L("Tab.heroPoints"),
       icon: "fa-solid fa-circle-h",

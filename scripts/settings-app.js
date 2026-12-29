@@ -1,5 +1,6 @@
 import { dicerActive, PACKAGE_ID } from "./constants.js";
-import { dicerOffer, takeOffer } from "./dicer-offer.js";
+import { dicerMissing, dicerOffer, takeOffer } from "./dicer-offer.js";
+import { showDicerNote } from "./features/dicer-note.js";
 import { declaration } from "./settings-declaration.js";
 import { clearOwn, defaultOf, effective, hasOwnValue, isLocked, modesFor, policyOf, setOwn, setPolicy } from "./settings.js";
 
@@ -41,6 +42,7 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
       reset: DiceySettings.#onReset,
       resetAll: DiceySettings.#onResetAll,
       openThemes: DiceySettings.#onOpenThemes,
+      openDicerNote: () => showDicerNote(),
       takeOffer: () => takeOffer(dicerOffer()),
       openDiceSettings: DiceySettings.#onOpenDiceSettings,
       openTest: DiceySettings.#onOpenTest,
@@ -99,6 +101,7 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
       query: this.#query,
       icon: `modules/${PACKAGE_ID}/assets/icons/dicey-64.webp`,
       hasDicer: dicerActive(),
+      noDicer: dicerMissing(),
       offer: dicerOffer(),
       hasTest: isGM && dicerActive(),
       hasDiceSettings: !!diceSettingsMenu(),
@@ -347,6 +350,13 @@ export class DiceySettings extends HandlebarsApplicationMixin(ApplicationV2) {
     if (saved) ui.notifications.info(t("DICEY.Settings.Saved"));
     await this.render();
   }
+}
+
+/** Opens the settings window, or brings it to the front. */
+export function openDiceySettings() {
+  const open = foundry.applications.instances.get("dicey-settings");
+  if (open?.rendered) return open.bringToFront();
+  return new DiceySettings().render({ force: true });
 }
 
 export function registerMenu() {

@@ -1,4 +1,6 @@
+import { materialGroup } from "./dsn-groups.js";
 import { DRAGONS } from "./dragons.js";
+import { FEBRUARY_SURFACES } from "./february-looks.js";
 import { givePlanes, lookInside, shadeInside } from "./die-space.js";
 
 /**
@@ -41,8 +43,12 @@ vec3 diceyBands( float s, float px ) {
 }
 `;
 
-/** Each has `paint`: vec3 diceySurface( p on the die, px one pixel there, out light of its own ). */
+/**
+ * Each has `paint`: vec3 diceySurface( p on the die, px one pixel there, out light of its own ). With `relief` it has
+ * two more: out metal (0 to 1) and out bump, added to the face's direction there.
+ */
 const SURFACES = {
+  ...FEBRUARY_SURFACES,
   // the striped silk of a child's hanbok sleeve
   saekdong: {
     ring: "#161c3a",
@@ -269,7 +275,7 @@ ${SCALES[family]}
 
 for (const [key, dragon] of Object.entries(DRAGONS)) SURFACES[`dragon-${key}`] = hide(dragon);
 
-const parts = ({ paint, ring, wide, metal = 0 }) => ({
+const parts = ({ paint, ring, wide, metal = 0, relief = false }) => ({
   head: `${NOISE}${paint}`,
   body: /* glsl */ `
 {
@@ -278,9 +284,11 @@ const parts = ({ paint, ring, wide, metal = 0 }) => ({
 	float ring = diceyRing( edge, ${(-wide - 0.08).toFixed(2)}, ${(-wide + 0.08).toFixed(2)} );
 	float px = 0.5 * max( length( dFdx( vDiceyPos ) ) + length( dFdy( vDiceyPos ) ), 2e-4 );
 	vec3 light;
-	vec3 surface = mix( diceySurface( vDiceyPos, px, light ), ${colour(ring)}, ring );
+${relief ? "	float metal;\n	vec3 bump;\n" : ""}	vec3 surface = mix( diceySurface( vDiceyPos, px, light${relief ? ", metal, bump" : ""} ), ${colour(ring)}, ring );
 	light *= 1.0 - ring;
-${metal ? `	metalnessFactor = ${metal} * ( 1.0 - ring ) * ( 1.0 - numbers );\n` : ""}	diffuseColor.rgb = mix( surface, diffuseColor.rgb, numbers );
+${relief ? `	metalnessFactor = metal * ( 1.0 - ring ) * ( 1.0 - numbers );
+	normal = normalize( normal + vDiceyToView * bump * ( 1.0 - ring ) * ( 1.0 - numbers ) );
+` : ""}${metal ? `	metalnessFactor = ${metal} * ( 1.0 - ring ) * ( 1.0 - numbers );\n` : ""}	diffuseColor.rgb = mix( surface, diffuseColor.rgb, numbers );
 	totalEmissiveRadiance = mix( light, totalEmissiveRadiance, numbers );
 	diceGlow += light * 0.1;
 }
@@ -296,7 +304,7 @@ export function surfaceParts(name) {
 /** A surface as a Dice So Nice material. `DiceMaterial` is Dice So Nice's class, from its api.js. */
 export function surfaceDiceMaterial(DiceMaterial, id, label, name) {
   const { parts: code, look } = surfaceParts(name);
-  const material = new DiceMaterial(id, label, "DICEY.Material.Group")
+  const material = new DiceMaterial(id, label, materialGroup(id))
     .setBase("physical", { metalness: 0, ...look })
     .setFallback("plastic")
     .setAnimated()
@@ -314,7 +322,7 @@ export function surfaceMaterial(cacheKey, name) {
     beforeShaderCompile(shader, material, { dieType }) {
       shadeInside(shader, found.parts);
       const own = { userData: {} };
-      givePlanes(dieType, own, { system: "rounded" });
+      givePlanes(dieType, own, { system: "rounded", mesh: material.userData?.materialData?.mesh });
       Object.assign(shader.uniforms, own.userData.uniforms);
       Object.assign(material, found.look);
     },
