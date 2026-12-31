@@ -153,7 +153,7 @@ Dicey bundles these fonts for dice numbers, each with its license in `assets/fon
 - [Zilla Slab](https://github.com/mozilla/zilla-slab) (SIL OFL 1.1)
 - [Patrick Hand](https://fonts.google.com/specimen/Patrick+Hand) (SIL OFL 1.1)
 - [Mountains of Christmas](https://fonts.google.com/specimen/Mountains+of+Christmas) (Apache 2.0)
-- [Press Start 2P](https://github.com/googlefonts/Press-Start-2P) (SIL OFL 1.1)
+- [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) (SIL OFL 1.1)
 - [Cinzel](https://fonts.google.com/specimen/Cinzel), Bold (SIL OFL 1.1)
 - [Pirata One](https://fonts.google.com/specimen/Pirata+One) (SIL OFL 1.1)
 - [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch), Bold (SIL OFL 1.1)
