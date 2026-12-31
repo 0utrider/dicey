@@ -1,8 +1,8 @@
 /**
- * Dicey's settings as a declaration of the shared Outrider panel schema (schema 1, with a
- * `policy` flag and a `checklist` type).
- * `policy` is `true` (free, default or forced) or a list of the modes the GM may pick. Plain data: the window (settings-app.js) draws it, and Outpost can host it as is. Labels and
- * hints are i18n keys; defaults and scope come from the registration (settings.js), not from here.
+ * Dicey's settings pages, in the format of the Outpost Panel (docs/declaration.md in 0utrider/outpost), which draws them.
+ * outpost-pages.js adds what is not plain data. `policy` is `true` (free, default or forced) or a list of the modes the GM may
+ * pick. Labels and hints are i18n keys; defaults and scope come from the registration (settings.js), not from here.
+ * `needsDicer` is ours: the field is left out without a Dicer that Dicey works with.
  */
 import { DATA_ID, dicerActive } from "./constants.js";
 import { HOLIDAYS, standing } from "./holiday-calendar.js";
@@ -21,8 +21,10 @@ export const holidayOptions = (today = new Date()) =>
 export const heroSource = {
   /** `[[slug, label]]` of the sets a Hero Die can be given by hand. */
   sets: () => [],
-  /** `{ usable, note, link?, openSettings? }` for the Hero Points module. */
+  /** `{ usable, note, link? }` for the Hero Points module. */
   status: () => ({ usable: false, note: "" }),
+  /** Opens the Hero Points module's own settings. */
+  open: () => {},
 };
 
 /** Greys a tab out, with a line saying why, while Dicer is off. */
@@ -31,8 +33,7 @@ const needsDicer = () => (dicerActive() ? null : { usable: false, note: game.i18
 export const declaration = {
   schema: 1,
   id: DATA_ID,
-  title: L("Title"),
-  icon: "dice",
+  title: "DICEY.Group",
   sections: [
     {
       id: "holidays",
@@ -67,7 +68,8 @@ export const declaration = {
             field("heroPick", "select", {
               options: ["featured", "random", "manual"].map((v) => [v, L(`heroPick.${v}`)]),
             }),
-            field("heroSet", "select", { optionsFn: () => heroSource.sets(), onlyWhen: { key: "heroPick", value: "manual" } }),
+            field("heroSet", "select", { optionsFn: () => heroSource.sets(), needs: ["heroPick", "manual"] }),
+            field("heroPointsSettings", "button", { gm: true, policy: false, icon: "fa-solid fa-circle-h", buttonLabel: L("HeroPoints.Open"), onClick: () => heroSource.open() }),
           ],
         },
       ],
@@ -78,7 +80,7 @@ export const declaration = {
       label: L("Tab.damage"),
       icon: "fa-solid fa-burst",
       status: needsDicer,
-      groups: [{ fields: [field("damageSets", "switch", { policy: false, gmOnly: true })] }],
+      groups: [{ fields: [field("damageSets", "switch", { policy: false, gm: true })] }],
     },
     {
       // Effects cost frames and make noise: a GM can set a default, never lock a player into them.

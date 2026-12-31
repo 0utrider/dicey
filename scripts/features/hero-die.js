@@ -84,11 +84,14 @@ function status() {
   if (!foundry.utils.isNewerVersion(mod.version, "1.5.0")) return no("Old", { link: HERO_POINTS_URL });
   if (!dicerActive()) return no("NoDicer");
   const note = heroPointsSetting("dicerThemes.enabled") === false ? "ThemesOff" : heroPointsSetting("dicerThemes.dicey") === false ? "GmOff" : "Ready";
-  return { usable: true, note: L(note), openSettings: game.user.isGM };
+  return { usable: true, note: L(note) };
 }
 
-/** Opens Hero Points' settings window on its Appearance tab, where its Hero Die options are. */
+/** Opens Hero Points' settings at Appearance, where its Hero Die options are. */
 export async function openHeroPoints() {
+  const open = game.modules.get(HERO_POINTS)?.api?.openSettings;
+  if (open) return open("appearance");
+  // Before 1.6.0 it had a window of its own
   const menu = game.settings.menus.get(`${HERO_POINTS}.settings`);
   if (!menu || !game.user.isGM) return ui.notifications.warn(game.i18n.localize("DICEY.Settings.HeroPoints.GMOnly"));
   const app = new menu.type();
@@ -98,6 +101,7 @@ export async function openHeroPoints() {
 
 export function init() {
   heroSource.status = status;
+  heroSource.open = openHeroPoints;
   heroSource.sets = () =>
     allSets()
       .sort((a, b) => Number(b.hero) - Number(a.hero))

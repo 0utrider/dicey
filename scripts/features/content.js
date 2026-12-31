@@ -28,7 +28,7 @@ async function fixDevIcons() {
 const SCOPES = [DATA_ID, `${DATA_ID}-dev`];
 
 /** Dicey's subfolder inside the shared "Outrider's Mods" macro folder. */
-const FOLDER = { id: "dcyModsMacroFldr", name: "Things Got Dicey" };
+export const FOLDER = { id: "dcyModsMacroFldr", name: "Things Got Dicey" };
 
 /**
  * The shared helper marks a synced macro with `flags[<installed id>].syncedFrom`, and finds it again

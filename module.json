@@ -2,7 +2,7 @@
   "id": "dicey",
   "title": "Things Got Dicey",
   "description": "Holiday and damage type dice sets for Dice So Nice, with screen effects and sounds. Even better with Dicer.",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "authors": [
     {
       "name": "David Outrider"
@@ -23,6 +23,12 @@
       }
     ],
     "recommends": [
+      {
+        "id": "outrider-outpost",
+        "type": "module",
+        "manifest": "https://github.com/0utrider/outpost/releases/latest/download/module.json",
+        "reason": "The settings panel: Things Got Dicey settings are changed there"
+      },
       {
         "id": "dicer",
         "type": "module",

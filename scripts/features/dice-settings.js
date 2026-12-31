@@ -1,5 +1,4 @@
 import { dicerActive, PACKAGE_ID, themeScope } from "../constants.js";
-import { openDiceySettings } from "../settings-app.js";
 import { isOurs, MARK } from "./default-d4.js";
 
 /**
@@ -14,7 +13,7 @@ import { isOurs, MARK } from "./default-d4.js";
 export const id = "diceSettings";
 
 async function openDicey() {
-  if (!dicerActive()) return void openDiceySettings();
+  if (!dicerActive()) return void game.modules.get(PACKAGE_ID).api.openSettings();
   const app = game.modules.get("dicer").api.openThemes();
   await app.render({ force: true });
   app.bringToFront();

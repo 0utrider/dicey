@@ -29,6 +29,8 @@ Foundry VTT v14 and Dice So Nice 7 or later. Dicer is optional; if you use it, u
 
 Dicer can be switched on or off at any time. The next time a player loads the world their set changes to the version that fits, and their own dice are kept. Dicer 1 is not supported: with it, Dicey works as if Dicer were not there. To stay on Dicer 1 or Dice So Nice 6, use [Dicey 1.2.1](https://github.com/0utrider/dicey/releases/tag/v1.2.1). Without Dicer, a GM sees a short note about it once.
 
+Dicey's settings are in [Outrider's Outpost](https://github.com/0utrider/outpost), a free module with one settings window for all Outrider modules. See [Settings](#settings).
+
 [Outrider's RNG](https://github.com/0utrider/outrider-rng) is recommended too, but not needed.
 
 ## Install
@@ -89,7 +91,7 @@ Dicer's **Damage type map** only lists its own looks, so this module lays out th
 
 With Dicer, Dicey adds two tabs to its theme browser. **Dicey** has the regular Dicey sets, with any holiday sets in season at the top. **Holidays** has every holiday set, the ones in season first, then the rest in the order they come up.
 
-The bottom row of Dicey settings has buttons for the theme browser (**Browse themes**) and Dice So Nice's own window (**3D Dice Settings**).
+The bottom row of the settings window has buttons for the theme browser (**Browse themes**) and Dice So Nice's own window (**3D Dice Settings**).
 
 In the **All** tab, holiday sets show only while their holiday is in season, and Dicey's in-season sets sit just after the sets you already use (your default and any assigned to a slot). Both can be turned off in the settings.
 
@@ -167,13 +169,23 @@ In the Christmas season, Dicer's dice pets wear a Santa hat, fitted to each pet.
 
 ## Settings
 
-**Game Settings → Configure Settings → Things Got Dicey → Dicey settings** opens Dicey's own window. Each player sets their own. A GM can set any of them for everyone: **Player's choice**, **My value as default** (players get the GM's value until they change it) or **Locked to my value**.
+The settings are in the Outpost Panel, which comes with [Outrider's Outpost](https://github.com/0utrider/outpost). Install it with this manifest URL and turn it on in your world:
+
+```
+https://github.com/0utrider/outpost/releases/latest/download/module.json
+```
+
+Then open **Game Settings → Configure Settings → Things Got Dicey → Open Settings Panel**, or use the **Dicey Settings** macro. Everything set in an earlier version is kept.
+
+Without Outpost, Dicey keeps working with the settings it has, but only the few in a player's welcome popup can be changed. A GM gets a reminder when the world loads. A later version of Dicey will require Outpost.
+
+Each player sets their own. A GM can set any of them for everyone: **Player's choice**, **My value as default** (players get the GM's value until they change it) or **Locked to my value**.
 
 ## Macros
 
 Dicey adds three macros, in a **Macros** compendium and copied into your world's Macros tab, in a **Things Got Dicey** subfolder of the **Outrider's Mods** folder (the shared folder for Outrider's Outpost modules). The first GM to load a new version copies them in, and every player can see them (Observer). Drag one to the hotbar.
 
-- **Dicey Settings** opens the Dicey settings window.
+- **Dicey Settings** opens the settings (needs Outrider's Outpost).
 - **Dice Themes** opens Dicer's Dice Themes window (needs Dicer).
 - **Dicey Effects Test** (GMs, needs Dicer) opens a window for trying the holiday effects. A full roll rolls a d20 fixed to a natural 20, a natural 1 or anything between, with one of the holiday's sets, so the dice, their sounds, the screen effects and the jingles all play as in a game; your own dice set comes back after the roll. The rolls go to chat for you only unless you tick **Everyone sees the rolls**. The window sits under the dice, so the rolls land on top of it. Test rolls are tagged **Dicey Effects Test** in purple in chat, so they cannot pass for real rolls.
 

@@ -1,7 +1,7 @@
 /**
  * Settings, and the GM's say over them.
  *
- * Player settings are client settings. For each one the GM can choose, in Dicey's settings window,
+ * Player settings are client settings. For each one the GM can choose, in the Outpost Panel,
  * how much say players have:
  *   free    - each player chooses
  *   default - players get the GM's value until they change it themselves
@@ -22,8 +22,8 @@ export function modesFor(key) {
 }
 
 /**
- * The settings Dicey's window shows: type, default and scope (client unless it says world). The window
- * itself is declared in settings-declaration.js.
+ * The settings on Dicey's pages in the Outpost Panel: type, default and scope (client unless it says world). The pages
+ * are declared in settings-declaration.js.
  */
 export const SETTINGS = {
   damageSets: { type: Boolean, default: true, scope: "world" },
@@ -63,9 +63,13 @@ export function lowQuality() {
 /** Settings that start Off for a player on Low quality (their performance), until that player chooses. */
 const OFF_ON_LOW = new Set(["ledDice"]);
 
-/** A setting's default for this client: the registered one, except where Low quality turns it Off. */
-export const defaultOf = (key) =>
-  OFF_ON_LOW.has(key) && lowQuality() ? false : foundry.utils.deepClone(game.settings.settings.get(`${DATA_ID}.${key}`)?.default);
+/** What a reset leads to for this user: Off where Low quality says so, else the GM's value for a player who gets one, else the registered default. */
+export function defaultOf(key) {
+  if (OFF_ON_LOW.has(key) && lowQuality()) return false;
+  const p = policyOf(key);
+  const value = !game.user?.isGM && p.value !== undefined ? p.value : game.settings.settings.get(`${DATA_ID}.${key}`)?.default;
+  return foundry.utils.deepClone(value);
+}
 
 const listeners = new Set();
 /** Runs `fn` after any Dicey setting or policy changes. */
@@ -141,9 +145,6 @@ export function effective(key) {
   if (p.mode === "default" && p.value !== undefined && !hasOwnValue(key)) return p.value;
   return own;
 }
-
-/** True when `key` is Off for this user only because their quality is Low (they never chose; a GM default does not change it). */
-export const lowDefaultApplies = (key) => OFF_ON_LOW.has(key) && lowQuality() && !hasOwnValue(key);
 
 /** True when the GM has locked this setting for players (never for a GM). */
 export const isLocked = (key) => !game.user?.isGM && policyOf(key).mode === "forced";

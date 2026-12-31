@@ -1,17 +1,18 @@
 import { DATA_ID, PACKAGE_ID } from "../constants.js";
 import { HOLIDAYS, standing } from "../holiday-calendar.js";
-import { DiceySettings } from "../settings-app.js";
 import { effective, isLocked, policyOf, setOwn } from "../settings.js";
 
 /**
  * A player's first load in a world with Dicey on: a small popup saying what their settings are right
  * now (the GM may have changed them before this player logged in), with a button that opens the
- * settings window. Shown once per world on each browser; the GM never sees it.
+ * rest of the settings while Outrider's Outpost is on. Shown once per world on each browser; the GM never sees it.
  */
 
 export const id = "welcome";
 
 const t = (key) => game.i18n.localize(key);
+/** All the settings are in the Outpost Panel. Without it a player can still change the ones in this popup. */
+const outpostOn = () => ["outrider-outpost", "outrider-outpost-dev"].some((id) => game.modules.get(id)?.active);
 const esc = (text) => foundry.utils.escapeHTML(String(text));
 
 /** A line under a control: "set by your GM" when locked, "your GM's default" when they gave one. */
@@ -54,11 +55,11 @@ function content() {
       ${row("screenFx", toggle("screenFx", screen))}
       ${row("fxSound", toggle("fxSound", sound))}
     </div>
-    <p class="dicey-welcome-foot">${esc(t("DICEY.Welcome.Foot"))}</p>
+    ${outpostOn() ? `<p class="dicey-welcome-foot">${esc(t("DICEY.Welcome.Foot"))}</p>` : ""}
   </div>`;
 }
 
-/** Controls here save as they change, as a player's own choice (same as Save in the settings window). */
+/** Controls here save as they change, as a player's own choice (same as Save in the Outpost Panel). */
 function wire(dialog) {
   const root = dialog.element;
   const sync = () => {
@@ -88,12 +89,12 @@ export async function show() {
     content: content(),
     render: (event, dialog) => wire(dialog),
     buttons: [
-      { action: "open", label: t("DICEY.Welcome.Open"), icon: "fa-solid fa-sliders" },
+      ...(outpostOn() ? [{ action: "open", label: t("DICEY.Welcome.Open"), icon: "fa-solid fa-sliders" }] : []),
       { action: "close", label: t("DICEY.Welcome.Close"), icon: "fa-solid fa-check", default: true },
     ],
     rejectClose: false,
   });
-  if (action === "open") new DiceySettings().render({ force: true });
+  if (action === "open") game.modules.get(PACKAGE_ID).api.openSettings("holidays");
 }
 
 export function ready() {

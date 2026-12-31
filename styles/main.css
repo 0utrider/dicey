@@ -129,7 +129,7 @@
   margin-top: 6px;
 }
 
-/* ---- Settings window ---------------------------------------------------- */
+/* ---- Shared by the effects test and the welcome popup ------------------- */
 
 .dicey-settings {
   --dicey-brand: #7000d6;
@@ -141,12 +141,6 @@
 }
 .dicey-settings .window-content {
   padding: 0;
-}
-.dicey-set-root {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
 }
 .dicey-set-top {
   display: flex;
@@ -164,155 +158,11 @@
   box-shadow: 0 0 0 1px var(--dicey-brand-hover), 0 0 10px color-mix(in srgb, var(--dicey-brand-hover) 45%, transparent);
   flex: none;
 }
-.dicey-set-search {
-  flex: 0 0 210px;
-  height: 30px;
-}
-.dicey-set-search:focus {
-  border-color: var(--dicey-brand-hover);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--dicey-brand-hover) 50%, transparent);
-  outline: none;
-}
 .dicey-set-note {
   margin: 0;
   font-size: var(--font-size-12, 12px);
   color: var(--color-text-secondary);
   line-height: 1.3;
-}
-.dicey-set-body {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-.dicey-set-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 0 0 170px;
-  padding: 10px 8px;
-  border-right: 1px solid var(--dicey-line);
-}
-.dicey-set-tab {
-  justify-content: flex-start;
-  gap: 8px;
-  height: 32px;
-  padding: 0 10px;
-  text-align: left;
-  --button-background-color: transparent;
-  --button-border-color: transparent;
-}
-.dicey-set-tab i {
-  width: 16px;
-  text-align: center;
-  color: var(--dicey-ink);
-}
-.dicey-set-tab:hover {
-  --button-hover-background-color: color-mix(in srgb, var(--dicey-brand) 25%, transparent);
-  --button-hover-border-color: color-mix(in srgb, var(--dicey-brand) 60%, transparent);
-}
-.dicey-set-tab.active {
-  --button-background-color: var(--dicey-brand);
-  --button-border-color: var(--dicey-brand-hover);
-  --button-text-color: #fff;
-  --button-hover-background-color: var(--dicey-brand-hover);
-  --button-hover-text-color: #fff;
-  font-weight: 600;
-}
-.dicey-set-tab.active i {
-  color: #fff;
-}
-.dicey-set-panels {
-  flex: 1;
-  min-width: 0;
-  overflow-y: auto;
-  padding: 6px 14px 12px;
-  /* A thin, quiet scrollbar: a grey with a hint of the brand violet, well under the active tab and hover tints. */
-  scrollbar-width: thin;
-  scrollbar-color: var(--dicey-scroll) transparent;
-}
-.dicey-set-panels:hover {
-  scrollbar-color: var(--dicey-scroll-hover) transparent;
-}
-.dicey-set-panel {
-  display: none;
-}
-.dicey-set-panel.active {
-  display: block;
-}
-.dicey-set-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 4px 0 6px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--dicey-line);
-}
-.dicey-set-panel-head h3 {
-  margin: 0;
-  border: none;
-  font-size: var(--font-size-12, 12px);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dicey-ink);
-}
-.dicey-set-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 14px;
-  align-items: center;
-  padding: 10px 2px 10px 10px;
-  border-left: 3px solid transparent;
-  border-bottom: 1px solid color-mix(in srgb, var(--dicey-brand) 18%, transparent);
-}
-.dicey-set-row:hover {
-  border-left-color: color-mix(in srgb, var(--dicey-brand) 70%, transparent);
-  background: color-mix(in srgb, var(--dicey-brand) 7%, transparent);
-}
-.dicey-set-row.is-locked {
-  opacity: 0.85;
-}
-.dicey-set-text strong {
-  font-size: var(--font-size-14, 14px);
-}
-.dicey-set-text p {
-  margin: 2px 0 0;
-  font-size: var(--font-size-12, 12px);
-  color: var(--color-text-secondary);
-}
-.dicey-set-text .dicey-set-lock {
-  color: var(--dicey-ink);
-}
-.dicey-set-controls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.dicey-set-controls select {
-  min-width: 160px;
-}
-.dicey-set-policy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: var(--font-size-10, 10px);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-text-secondary);
-}
-.dicey-set-policy select {
-  min-width: 150px;
-  height: 26px;
-  font-size: var(--font-size-12, 12px);
-  text-transform: none;
-  letter-spacing: normal;
-}
-.dicey-set-policy.dicey-policy-default select {
-  border-color: color-mix(in srgb, var(--dicey-brand-hover) 70%, transparent);
-}
-.dicey-set-policy.dicey-policy-forced select {
-  border-color: var(--dicey-brand-hover);
-  background: color-mix(in srgb, var(--dicey-brand) 35%, transparent);
-  color: #fff;
 }
 
 /* On/off switch in brand purple. */
@@ -364,134 +214,7 @@
   outline-offset: 2px;
 }
 
-/* Holiday picker: a grid of checkboxes. */
-.dicey-set-holidays {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 4px 10px;
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.dicey-set-holidays label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--font-size-13, 13px);
-}
-.dicey-set-holidays input {
-  --checkbox-checked-color: var(--dicey-brand-hover);
-  accent-color: var(--dicey-brand-hover);
-  margin: 0;
-}
-.dicey-set-holidays i {
-  width: 14px;
-  text-align: center;
-  color: var(--dicey-ink);
-}
-.dicey-set-holidays .is-in-season {
-  font-weight: 600;
-}
-.dicey-set-holidays .is-in-season::after {
-  content: "\f005";
-  font-family: var(--font-awesome, "Font Awesome 6 Pro");
-  font-weight: 900;
-  font-size: 10px;
-  color: var(--dicey-brand-hover);
-}
-
-/* Search shows matching rows from every tab. */
-.dicey-settings.dicey-searching .dicey-set-panel.has-match {
-  display: block;
-}
-.dicey-settings.dicey-searching .dicey-set-panel:not(.has-match) {
-  display: none;
-}
-.dicey-settings.dicey-searching .dicey-set-tab.active {
-  --button-background-color: transparent;
-  --button-text-color: var(--color-text-primary);
-  font-weight: normal;
-}
-.dicey-set-row[hidden] {
-  display: none;
-}
-
-/* A field changed since the window opened: a 3px inset brand bar and a small "(changed)" after the label. */
-.dicey-set-row.is-changed {
-  box-shadow: inset 3px 0 0 var(--dicey-brand);
-}
-.dicey-set-row.is-changed .dicey-set-text strong::after {
-  content: " (changed)";
-  font-size: 0.8em;
-  font-style: italic;
-  font-weight: normal;
-  color: var(--dicey-ink);
-}
-.dicey-set-row.is-elsewhere .dicey-set-text strong::before {
-  content: "\f021";
-  font-family: "Font Awesome 6 Pro", "Font Awesome 6 Free";
-  font-weight: 900;
-  font-size: 0.75em;
-  margin-right: 4px;
-  color: var(--dicey-ink);
-}
-.dicey-set-reset-field {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  min-height: 0;
-  padding: 0;
-  line-height: 1;
-}
-.dicey-set-reset-field:disabled {
-  opacity: 0.35;
-}
-
-.dicey-set-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  border-top: 1px solid var(--dicey-line);
-}
-/* What Dicer would add, for a GM without it: its own quiet line above the buttons. */
-.dicey-set-offer {
-  flex: 0 0 100%;
-  margin: 0;
-  font-size: var(--font-size-12, 12px);
-  color: var(--color-text-secondary);
-}
-.dicey-set-offer a { color: var(--dicey-ink, inherit); text-decoration: underline; }
-/* Links to other windows and pages at the left, Reset and Save at the right; each group wraps whole. */
-.dicey-set-links,
-.dicey-set-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.dicey-set-actions {
-  margin-left: auto;
-  justify-content: flex-end;
-}
-.dicey-set-footer button {
-  flex: none;
-  width: auto;
-  padding: 0 12px;
-}
-.dicey-set-footer .dicey-set-link {
-  --button-border-color: var(--dicey-brand-hover);
-  --button-hover-background-color: color-mix(in srgb, var(--dicey-brand) 30%, transparent);
-}
-
-.dicey-set-footer button img {
-  width: 18px;
-  height: 18px;
-  border: 0;
-  flex: none;
-}
-/* Dicey's mark where Foundry wants an icon class (window title, Configure Settings button). */
+/* Dicey's mark where Foundry wants an icon class (the button in Game Settings). */
 i.dicey-glyph {
   display: inline-block;
   width: 1.25em;
@@ -771,34 +494,6 @@ i.dicey-glyph {
 .dicey-test.busy [data-action="setRoll"] {
   opacity: 0.45;
   pointer-events: none;
-}
-
-/* A tab's status line (Hero Points): what it is waiting on, and its link or button. */
-.dicey-set-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  border-left: 3px solid var(--dicey-brand);
-  background: color-mix(in srgb, var(--dicey-brand) 9%, transparent);
-}
-.dicey-set-status.is-warning {
-  border-left-color: var(--color-level-warning, #d98e04);
-}
-.dicey-set-status p {
-  margin: 0;
-  font-size: var(--font-size-12, 12px);
-}
-.dicey-set-status button {
-  flex: none;
-  width: auto;
-  padding: 0 12px;
-}
-.dicey-set-row.is-off,
-.dicey-set-row.is-unused {
-  opacity: 0.45;
 }
 
 /* The background of a set, on hover of its card in Dicer's theme browser. */

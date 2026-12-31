@@ -3,7 +3,6 @@ import { HOLIDAYS, HOLIDAY_BY_ID, setToday, standing, today } from "../holiday-c
 import { DRAGON_FAMILIES } from "../dragons.js";
 import { effective, onSettingsChange } from "../settings.js";
 import { COMING_SOON, HOLIDAY_SETS, REGISTERED, isLoaded, loadHoliday } from "./themes.js";
-import { openDiceySettings } from "../settings-app.js";
 
 /**
  * Dicey in Dicer's theme browser.
@@ -327,7 +326,7 @@ function onClick(app, ev) {
   if (ev.target.closest?.(".dicey-open-settings")) {
     ev.preventDefault();
     ev.stopPropagation();
-    openDiceySettings();
+    game.modules.get(PACKAGE_ID).api.openSettings();
     return;
   }
   // A holiday card: register its sets with Dicer if they are not yet, then show them.
