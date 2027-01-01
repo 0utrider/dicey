@@ -29,7 +29,7 @@ const footer = [
     icon: "fa-solid fa-wand-magic-sparkles",
     gm: true,
     showIf: dicerActive,
-    // The effects test stays under the dice, so the panel gets out of its way (unsaved changes are kept).
+    // The panel would cover the dice of a test, so it gets out of the way (unsaved changes are kept).
     onClick: async (_form, panel) => {
       await panel.minimize();
       api().effectsTest();

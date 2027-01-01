@@ -29,7 +29,7 @@ https://github.com/0utrider/dicey/releases/latest/download/module.json
 |---|---|
 | **Needs** | Foundry VTT 14, Dice So Nice 7 or later |
 | **For the settings** | [Outrider's Outpost](https://github.com/0utrider/outpost), free |
-| **Optional** | [Dicer](https://github.com/roileaf/dicer) 2.0.5 or later - **highly recommended** |
+| **Optional** | [Dicer](https://github.com/roileaf/dicer) 2.0.14 or later - **highly recommended** |
 
 ## Dice for the season
 

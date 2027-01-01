@@ -393,9 +393,9 @@ i.dicey-glyph {
 .dicey-test .window-content {
   padding: 0;
 }
-/* under Dicer's dice (#dicer-canvas, z-index 60) so test rolls land on top of the panel; Foundry sets a
-   window's z-index inline when it comes to the front, hence !important */
-.application.dicey-test {
+/* While a test runs, under the dice (#dicer-canvas, z-index 60) so they land on top of the minimised window. At rest it
+   stacks like any other window. Foundry sets a window's z-index inline, hence !important. */
+.application.dicey-test.busy {
   z-index: 59 !important;
 }
 .dicey-test-root {

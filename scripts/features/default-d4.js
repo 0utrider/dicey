@@ -29,13 +29,24 @@ export const throwsAxeheadD4 = (look) => marked(look?.global) && !look.d4 && PLA
 
 const lookOf = (user) => user?.flags?.[DSN]?.appearance;
 
+/**
+ * True when the saved dice look like this Dicer theme. After a Save in 3D Dice Settings Dicer still names the theme worn
+ * before for a moment, and that one says nothing about the dice just saved.
+ */
+function looksLike(theme, global) {
+  const look = game.modules.get("dicer").api.themeLook?.(theme)?.global;
+  return !look || ["diceColor", "labelColor", "edgeColor"].every((key) => String(look[key]).toLowerCase() === String(global?.[key]).toLowerCase());
+}
+
 /** A set of ours, a player's copy of one, or one they changed a little in 3D Dice Settings (that takes Dicer's theme off). */
 function wearsOurs() {
   const { global } = lookOf(game.user) ?? {};
   if (isOurs(global?.colorset)) return true;
   const theme = dicerActive() ? game.user.flags?.dicer?.appearance?.global?.theme : null;
-  if (!theme || theme === "default") return marked(global) && global.colorset === "custom";
-  return theme.startsWith(`${themeScope()}.`) || !!game.modules.get("dicer").api.listThemesFor?.(themeScope())?.some((t) => t.id === theme);
+  const changed = marked(global) && global.colorset === "custom";
+  if (!theme || theme === "default") return changed;
+  const ours = theme.startsWith(`${themeScope()}.`) || !!game.modules.get("dicer").api.listThemesFor?.(themeScope())?.some((t) => t.id === theme);
+  return ours && (looksLike(theme, global) || changed);
 }
 
 async function sync() {
@@ -44,6 +55,7 @@ async function sync() {
   const want = !!effective(KEY) && wearsOurs();
   if (want === marked(global)) return;
   await game.user.update({ [`flags.${DSN}.appearance.global.${MARK}`]: want ? true : new foundry.data.operators.ForcedDeletion() });
+  markWindows(want);
 }
 
 // a set is put on in several writes
@@ -92,6 +104,16 @@ function teachWindow() {
     if (d4.system === AXEHEAD_D4) return same.call(this, { ...look, d4: { ...d4, system: global.system } }, types, role);
     return same.call(this, look, types, role).filter((type) => type !== "d4" || !PLAIN.has(d4.system));
   };
+  // Dice So Nice 7.1 saves only the fields it knows
+  const flag = proto._appearanceFlag;
+  if (typeof flag === "function") {
+    proto._appearanceFlag = function (data, ...rest) {
+      const mark = marked(data?.appearance?.global);
+      const saved = flag.call(this, data, ...rest);
+      if (mark && saved?.appearance?.global) saved.appearance.global[MARK] = true;
+      return saved;
+    };
+  }
   const opening = new WeakSet();
   proto._addDieBlock = async function (type, ...rest) {
     const axehead = type === "d4" && isUserLook(this) && throwsAxeheadD4(this._readFormAppearance());
@@ -105,6 +127,27 @@ function teachWindow() {
   proto._renderAppearanceTab = function (type, look, ...rest) {
     return renderTab.call(this, type, type === "d4" && opening.has(this) ? { ...look, system: AXEHEAD_D4 } : look, ...rest);
   };
+}
+
+/**
+ * Dicer shows a theme it puts on in an open 3D Dice Settings at once, but the mark is written a moment after that.
+ * Without this, Save there would take it off again. A window with another theme picked and not saved yet is left alone.
+ */
+function markWindows(want) {
+  const window3d = game.settings.menus.get(`${DSN}.${DSN}`)?.type;
+  if (!window3d) return;
+  for (const app of foundry.applications.instances.values()) {
+    if (!(app instanceof window3d) || !app.rendered || !isUserLook(app) || (app.lookUser ?? game.user) !== game.user) continue;
+    const mark = field(app);
+    const picked = app.element.querySelector('[name="appearance[global][colorset]"]')?.value;
+    if (!mark || mark.value === String(want) || picked !== lookOf(game.user)?.global?.colorset) continue;
+    mark.value = String(want);
+    // what the next Undo goes back to
+    const base = app._undoBase?.appearance?.global;
+    if (base && want) base[MARK] = true;
+    else if (base) delete base[MARK];
+    app.onApply?.();
+  }
 }
 
 function inWindow(app, element) {
